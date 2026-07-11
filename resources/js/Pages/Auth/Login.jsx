@@ -1,16 +1,15 @@
-import Checkbox from '@/Components/Checkbox';
 import InputError from '@/Components/InputError';
-import InputLabel from '@/Components/InputLabel';
-import PrimaryButton from '@/Components/PrimaryButton';
-import TextInput from '@/Components/TextInput';
 import GuestLayout from '@/Layouts/GuestLayout';
-import { Head, Link, useForm } from '@inertiajs/react';
+import { Head, useForm } from '@inertiajs/react';
 
-export default function Login({ status, canResetPassword }) {
+const BRAND = 'Wakyo';
+const ACCENT = '#FECE3C';
+
+export default function Login({ status }) {
     const { data, setData, post, processing, errors, reset } = useForm({
         username: '',
         password: '',
-        remember: false,
+        remember: true,
     });
 
     const submit = (e) => {
@@ -23,78 +22,80 @@ export default function Login({ status, canResetPassword }) {
 
     return (
         <GuestLayout>
-            <Head title="Log in" />
+            <Head title="Login" />
 
-            {status && (
-                <div className="mb-4 text-sm font-medium text-green-600">
-                    {status}
-                </div>
-            )}
-
-            <form onSubmit={submit}>
-                <div>
-                    <InputLabel htmlFor="username" value="Username" />
-
-                    <TextInput
-                        id="username"
-                        type="text"
-                        name="username"
-                        value={data.username}
-                        className="mt-1 block w-full"
-                        autoComplete="username"
-                        isFocused={true}
-                        onChange={(e) => setData('username', e.target.value)}
-                    />
-
-                    <InputError message={errors.username} className="mt-2" />
-                </div>
-
-                <div className="mt-4">
-                    <InputLabel htmlFor="password" value="Password" />
-
-                    <TextInput
-                        id="password"
-                        type="password"
-                        name="password"
-                        value={data.password}
-                        className="mt-1 block w-full"
-                        autoComplete="current-password"
-                        onChange={(e) => setData('password', e.target.value)}
-                    />
-
-                    <InputError message={errors.password} className="mt-2" />
-                </div>
-
-                <div className="mt-4 block">
-                    <label className="flex items-center">
-                        <Checkbox
-                            name="remember"
-                            checked={data.remember}
-                            onChange={(e) =>
-                                setData('remember', e.target.checked)
-                            }
-                        />
-                        <span className="ms-2 text-sm text-gray-600 dark:text-gray-400">
-                            Remember me
-                        </span>
-                    </label>
-                </div>
-
-                <div className="mt-4 flex items-center justify-end">
-                    {canResetPassword && (
-                        <Link
-                            href={route('password.request')}
-                            className="rounded-md text-sm text-gray-600 underline hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 dark:text-gray-400 dark:hover:text-gray-100 dark:focus:ring-offset-gray-800"
+            <div className="bg-white rounded-3xl shadow-xl shadow-slate-200/50 overflow-hidden border border-slate-100">
+                <div className="p-8 sm:p-10">
+                    <div className="flex flex-col items-center justify-center gap-4 mb-8">
+                        <span
+                            className="flex h-16 w-16 items-center justify-center rounded-2xl text-2xl font-extrabold text-slate-900 shadow-sm"
+                            style={{ backgroundColor: ACCENT }}
                         >
-                            Forgot your password?
-                        </Link>
+                            W
+                        </span>
+                        <div className="text-center">
+                            <h1 className="text-2xl font-bold text-slate-900">
+                                Masuk ke {BRAND}
+                            </h1>
+                            <p className="text-sm text-slate-500 mt-1">
+                                Masukkan kredensial Anda untuk melanjutkan.
+                            </p>
+                        </div>
+                    </div>
+
+                    {status && (
+                        <div className="mb-6 rounded-xl bg-green-50 p-4 text-sm font-medium text-green-600 border border-green-200 text-center">
+                            {status}
+                        </div>
                     )}
 
-                    <PrimaryButton className="ms-4" disabled={processing}>
-                        Log in
-                    </PrimaryButton>
+                    <form onSubmit={submit} className="space-y-5">
+                        <div>
+                            <label className="block text-sm font-semibold text-slate-700 mb-1.5" htmlFor="username">
+                                Username
+                            </label>
+                            <input
+                                id="username"
+                                type="text"
+                                name="username"
+                                value={data.username}
+                                className={`w-full rounded-xl border-slate-200 bg-slate-50 px-4 py-3 text-sm transition-colors focus:border-[#FECE3C] focus:bg-white focus:ring-2 focus:ring-[#FECE3C]/20 ${errors.username ? 'border-red-300 focus:border-red-500 focus:ring-red-500/20' : ''}`}
+                                autoComplete="username"
+                                placeholder="Masukkan username Anda"
+                                onChange={(e) => setData('username', e.target.value)}
+                            />
+                            <InputError message={errors.username} className="mt-2" />
+                        </div>
+
+                        <div>
+                            <label className="block text-sm font-semibold text-slate-700 mb-1.5" htmlFor="password">
+                                Password
+                            </label>
+                            <input
+                                id="password"
+                                type="password"
+                                name="password"
+                                value={data.password}
+                                className={`w-full rounded-xl border-slate-200 bg-slate-50 px-4 py-3 text-sm transition-colors focus:border-[#FECE3C] focus:bg-white focus:ring-2 focus:ring-[#FECE3C]/20 ${errors.password ? 'border-red-300 focus:border-red-500 focus:ring-red-500/20' : ''}`}
+                                autoComplete="current-password"
+                                placeholder="••••••••"
+                                onChange={(e) => setData('password', e.target.value)}
+                            />
+                            <InputError message={errors.password} className="mt-2" />
+                        </div>
+
+                        <div className="pt-2">
+                            <button
+                                type="submit"
+                                disabled={processing}
+                                className="w-full flex justify-center items-center rounded-xl bg-[#FECE3C] hover:bg-[#e5b936] px-4 py-3.5 text-sm font-bold text-slate-900 transition-all focus:outline-none focus:ring-2 focus:ring-[#FECE3C]/50 disabled:opacity-70 disabled:cursor-not-allowed shadow-sm"
+                            >
+                                {processing ? 'Memproses...' : 'Masuk Sekarang'}
+                            </button>
+                        </div>
+                    </form>
                 </div>
-            </form>
+            </div>
         </GuestLayout>
     );
 }
