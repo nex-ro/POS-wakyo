@@ -11,6 +11,7 @@ import {
     ChevronDown,
     LogOut,
     BarChart3,
+    ShoppingCart,
 } from 'lucide-react';
 
 const BRAND = 'Wakyo';
@@ -18,17 +19,17 @@ const ACCENT = '#FECE3C';
 const PLACEHOLDER_HREF = '/welcome';
 
 const MENU_ITEMS = [
-     {
+    {
         key: 'payment',
-        title: 'Payment',
-        subtitle: 'Bill, bayar, settlement',
-        href: 'payment.index',
+        title: 'Kasir & Tagihan',
+        subtitle: 'Buat order dan bayar',
+        href: 'dashboard',
         icon: CreditCard,
         roles: ['admin', 'staff'],
     },
-     {
+    {
         key: 'inventory',
-        title: 'Barang',
+        title: 'Produk',
         subtitle: 'Stok, harga, jumlah',
         href: 'products.index',
         icon: Package,
@@ -37,12 +38,12 @@ const MENU_ITEMS = [
     {
         key: 'staff',
         title: 'Kelola Staff',
-        subtitle: 'Role & akses',
+        subtitle: 'Mengatur kehadiran dan cuti',
         href: 'staff.index',
         icon: Users,
         roles: ['admin'],
     },
-   
+
     {
         key: 'stock-opname',
         title: 'Stock Opname',
@@ -59,7 +60,7 @@ const MENU_ITEMS = [
         icon: BarChart3,
         roles: ['admin'],
     },
-     {
+    {
         key: 'Akun',
         title: 'Kelola User',
         subtitle: 'Data & status',
@@ -121,9 +122,8 @@ function UserMenu({ user }) {
                     {user?.name ?? 'Pengguna'}
                 </span>
                 <ChevronDown
-                    className={`h-4 w-4 text-slate-400 transition-transform ${
-                        open ? 'rotate-180' : ''
-                    }`}
+                    className={`h-4 w-4 text-slate-400 transition-transform ${open ? 'rotate-180' : ''
+                        }`}
                     strokeWidth={2}
                 />
             </button>
@@ -169,12 +169,12 @@ function MenuDrawer({ open, onClose, items }) {
                 ? item.href.replace('.index', '.*')
                 : `${item.href}.*`;
             if (route().current(wildcard)) return true;
-        } catch (e) {}
+        } catch (e) { }
 
-        if (item.href === 'payment.index') {
+        if (item.href === 'dashboard') {
             try {
                 if (route().current('dashboard')) return true;
-            } catch (e) {}
+            } catch (e) { }
         }
         return false;
     };
@@ -184,11 +184,11 @@ function MenuDrawer({ open, onClose, items }) {
             if (route().has(routeName)) {
                 return route(routeName);
             }
-        } catch (e) {}
-        if (routeName === 'payment.index') {
+        } catch (e) { }
+        if (routeName === 'dashboard') {
             try {
                 return route('dashboard');
-            } catch (e) {}
+            } catch (e) { }
         }
         return '#';
     };
@@ -197,20 +197,18 @@ function MenuDrawer({ open, onClose, items }) {
         <>
             {/* Backdrop */}
             <div
-                className={`fixed inset-0 z-30 bg-slate-900/30 transition-opacity ${
-                    open
-                        ? 'pointer-events-auto opacity-100'
-                        : 'pointer-events-none opacity-0'
-                }`}
+                className={`fixed inset-0 z-30 bg-slate-900/30 transition-opacity ${open
+                    ? 'pointer-events-auto opacity-100'
+                    : 'pointer-events-none opacity-0'
+                    }`}
                 onClick={onClose}
                 aria-hidden="true"
             />
 
             {/* Panel */}
             <aside
-                className={`fixed inset-y-0 left-0 z-40 flex w-72 max-w-[85vw] flex-col border-r border-slate-100 bg-white shadow-xl transition-transform duration-200 ${
-                    open ? 'translate-x-0' : '-translate-x-full'
-                }`}
+                className={`fixed inset-y-0 left-0 z-40 flex w-72 max-w-[85vw] flex-col border-r border-slate-100 bg-white shadow-xl transition-transform duration-200 ${open ? 'translate-x-0' : '-translate-x-full'
+                    }`}
                 role="dialog"
                 aria-label="Menu navigasi"
             >
@@ -235,18 +233,16 @@ function MenuDrawer({ open, onClose, items }) {
                                 <li key={item.key}>
                                     <Link
                                         href={getRouteUrl(item.href)}
-                                        className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors ${
-                                            active
-                                                ? 'bg-[#FECE3C]/20 text-slate-900 font-semibold'
-                                                : 'hover:bg-[#FECE3C]/15 text-slate-600'
-                                        }`}
+                                        className={`group flex items-center gap-3 rounded-xl px-3 py-2.5 transition-colors ${active
+                                            ? 'bg-[#FECE3C]/20 text-slate-900 font-semibold'
+                                            : 'hover:bg-[#FECE3C]/15 text-slate-600'
+                                            }`}
                                     >
                                         <span
-                                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition-colors ${
-                                                active
-                                                    ? 'bg-[#FECE3C] text-slate-900 shadow-sm'
-                                                    : 'bg-slate-50 text-slate-500 group-hover:bg-[#FECE3C]/30 group-hover:text-slate-900'
-                                            }`}
+                                            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg transition-colors ${active
+                                                ? 'bg-[#FECE3C] text-slate-900 shadow-sm'
+                                                : 'bg-slate-50 text-slate-500 group-hover:bg-[#FECE3C]/30 group-hover:text-slate-900'
+                                                }`}
                                         >
                                             <Icon
                                                 className="h-5 w-5"
@@ -353,11 +349,11 @@ export default function MainDashboard({ children, title }) {
                 ? item.href.replace('.index', '.*')
                 : `${item.href}.*`;
             if (route().current(wildcard)) return true;
-        } catch (e) {}
-        if (item.href === 'payment.index') {
+        } catch (e) { }
+        if (item.href === 'dashboard') {
             try {
                 if (route().current('dashboard')) return true;
-            } catch (e) {}
+            } catch (e) { }
         }
         return false;
     });

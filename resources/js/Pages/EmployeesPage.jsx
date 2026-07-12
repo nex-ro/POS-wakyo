@@ -4,7 +4,7 @@ import { useForm, usePage } from '@inertiajs/react';
 import { Trash2, Edit, Plus, X, Check } from 'lucide-react';
 
 const PERMISSION_OPTIONS = [
-    { key: 'inventory', label: 'Barang' },
+    { key: 'inventory', label: 'Produk' },
     { key: 'staff', label: 'Kelola Staff' },
     { key: 'stock-opname', label: 'Stock Opname' },
     { key: 'analytics', label: 'Analitik' },
@@ -234,7 +234,7 @@ export default function EmployeesPage({ users }) {
                                         <label className="block text-sm font-semibold text-slate-700 mb-3">Izin Halaman (Selain Payment)</label>
                                         <div className="grid grid-cols-2 gap-3">
                                             {PERMISSION_OPTIONS.map(opt => (
-                                                <div 
+                                                <div
                                                     key={opt.key}
                                                     onClick={() => togglePermission(opt.key)}
                                                     className={`flex items-center gap-3 p-3 border rounded-xl cursor-pointer transition-colors ${data.permissions.includes(opt.key) ? 'bg-[#FECE3C]/10 border-[#FECE3C] text-slate-900' : 'bg-white border-slate-200 hover:border-slate-300'}`}
