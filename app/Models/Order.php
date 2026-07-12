@@ -15,6 +15,8 @@ class Order extends Model
         'total_price',
         'amount_paid',
         'change_due',
+        'discount_type',
+        'discount_amount',
     ];
 
     public function items()

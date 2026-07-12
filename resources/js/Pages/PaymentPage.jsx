@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import MainDashboard from '@/Layouts/MainDashboard';
-import { useForm, router } from '@inertiajs/react';
-import { Search, ChevronLeft, ChevronRight, CheckCircle2, Clock, CalendarDays, X, Plus, Minus, Trash2, ShoppingBag, Edit, ArrowLeft } from 'lucide-react';
+import { useForm, router, usePage } from '@inertiajs/react';
+import { Search, ChevronLeft, ChevronRight, CheckCircle2, Clock, CalendarDays, X, Plus, Minus, Trash2, ShoppingBag, Edit, ArrowLeft, Unlock, Printer } from 'lucide-react';
+import qz from 'qz-tray';
 
 const ACCENT = '#FECE3C';
 
@@ -296,7 +297,7 @@ function KasirView({ products, onClose, editingOrder = null }) {
                                         <div className="pr-4">
                                             <span className="font-bold text-slate-800 text-sm leading-tight line-clamp-2">{item.name}</span>
                                             <span className="text-xs text-slate-500 font-medium block mt-0.5">
-                                                {formatRupiah(item.price)} {item.isGram ? '/ Ons' : '/ Pcs'}
+                                                {formatRupiah(item.price)} {item.isGram ? '/ Ons' : '/ Porsi'}
                                             </span>
                                         </div>
                                         <span className="font-extrabold text-[#E8612E] text-sm shrink-0">
@@ -311,7 +312,7 @@ function KasirView({ products, onClose, editingOrder = null }) {
                                                     type="number"
                                                     step={item.isGram ? "0.01" : "1"}
                                                     min={item.isGram ? "0.1" : "1"}
-                                                    value={item.quantity}
+                                                    value={Number(item.quantity)}
                                                     onChange={(e) => updateQuantity(item.product_id, e.target.value, true)}
                                                     onBlur={(e) => {
                                                         let val = parseFloat(e.target.value) || 0;
@@ -364,7 +365,7 @@ function KasirView({ products, onClose, editingOrder = null }) {
 // PAYMENT / BILLS VIEW
 // ==========================================
 
-function PaymentModal({ isOpen, onClose, order }) {
+function PaymentModal({ isOpen, onClose, order, onPaymentSuccess }) {
     const { data, setData, post, processing, reset } = useForm({
         payment_type: 'Cash',
         amount_paid: order?.total_price || 0,
@@ -409,7 +410,14 @@ function PaymentModal({ isOpen, onClose, order }) {
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        post(route('orders.pay', order.id), { onSuccess: () => onClose() });
+        post(route('orders.pay', order.id), {
+            onSuccess: () => {
+                if (onPaymentSuccess) {
+                    onPaymentSuccess(order, data);
+                }
+                onClose();
+            }
+        });
     };
 
     return (
@@ -470,8 +478,8 @@ function PaymentModal({ isOpen, onClose, order }) {
                                     type="text"
                                     placeholder={data.discount_type === 'percentage' ? '0 - 100' : 'Rp 0'}
                                     value={
-                                        data.discount_type === 'percentage' 
-                                            ? data.discount_value 
+                                        data.discount_type === 'percentage'
+                                            ? data.discount_value
                                             : (data.discount_value ? parseInt(data.discount_value).toLocaleString('id-ID') : '')
                                     }
                                     onChange={(e) => {
@@ -587,8 +595,8 @@ function DetailsModal({ isOpen, onClose, order }) {
                             return (
                                 <li key={idx} className="flex justify-between items-center group">
                                     <div className="flex items-center gap-4">
-                                        <div className="h-10 w-10 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-500 font-bold text-sm shrink-0">
-                                            {item.quantity}<span className="text-[10px] ml-0.5">{isGram ? 'ons' : 'x'}</span>
+                                        <div className="min-w-[3rem] px-2 h-10 rounded-xl bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-500 font-bold text-sm shrink-0">
+                                            {parseFloat(item.quantity).toLocaleString('id-ID', { maximumFractionDigits: 1 })}<span className="text-[10px] ml-1">{isGram ? 'ons' : 'porsi'}</span>
                                         </div>
                                         <div>
                                             <p className="font-bold text-slate-800 text-base leading-tight group-hover:text-[#E8612E] transition-colors">{item.product?.name || 'Item'}</p>
@@ -625,6 +633,7 @@ function DetailsModal({ isOpen, onClose, order }) {
 }
 
 export default function PaymentPage({ orders, products, currentDate }) {
+    const { auth } = usePage().props;
     const [viewMode, setViewMode] = useState('payment'); // 'payment' | 'kasir'
     const [editingOrder, setEditingOrder] = useState(null);
 
@@ -633,6 +642,282 @@ export default function PaymentPage({ orders, products, currentDate }) {
     const [selectedOrder, setSelectedOrder] = useState(null);
     const [isPaymentOpen, setIsPaymentOpen] = useState(false);
     const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+
+    const [showPrinterSettings, setShowPrinterSettings] = useState(false);
+    const [availablePrinters, setAvailablePrinters] = useState([]);
+    const [selectedPrinter, setSelectedPrinter] = useState('');
+
+    const configureQZ = () => {
+        qz.security.setSignatureAlgorithm("SHA512");
+        qz.security.setCertificatePromise((resolve, reject) => {
+            fetch('/qz/certificate', { cache: 'no-store', headers: { 'Cache-Control': 'no-cache' } })
+                .then(response => {
+                    if (!response.ok) throw new Error('Certificate endpoint returned ' + response.status);
+                    return response.text();
+                })
+                .then(resolve)
+                .catch(reject);
+        });
+        qz.security.setSignaturePromise((toSign) => {
+            return (resolve, reject) => {
+                fetch('/qz/sign?request=' + encodeURIComponent(toSign), { cache: 'no-store', headers: { 'Cache-Control': 'no-cache' } })
+                    .then(response => {
+                        if (!response.ok) throw new Error('Signature endpoint returned ' + response.status);
+                        return response.text();
+                    })
+                    .then(resolve)
+                    .catch(reject);
+            };
+        });
+    };
+
+    const printReceipt = async (orderData, paymentData) => {
+        try {
+            const savedPrinter = localStorage.getItem('pos_printer');
+            if (!savedPrinter) return; // Silent if no printer configured
+
+            configureQZ();
+            if (!qz.websocket.isActive()) {
+                await qz.websocket.connect();
+            }
+
+            const config = qz.configs.create(savedPrinter);
+
+            // ESC/POS Commands
+            const ESC = '\x1B';
+            const GS = '\x1D';
+            const INIT = ESC + '@';
+            const ALIGN_CENTER = ESC + 'a' + '\x01';
+            const ALIGN_LEFT = ESC + 'a' + '\x00';
+            const BOLD_ON = ESC + 'E' + '\x01';
+            const BOLD_OFF = ESC + 'E' + '\x00';
+            const CUT = GS + 'V' + '\x41' + '\x00';
+            const LF = '\x0A';
+            const LINE = '-'.repeat(40) + LF;
+
+            let receipt = INIT;
+            receipt += ALIGN_CENTER + BOLD_ON + 'Wakyo MTQ' + BOLD_OFF + LF;
+            receipt += 'Jl Jendral Sudirman No 8D' + LF;
+            receipt += '08xxxxxxx' + LF;
+            receipt += LINE;
+
+            receipt += ALIGN_LEFT;
+            const now = new Date();
+            const d = now.getDate().toString().padStart(2, '0');
+            const m = (now.getMonth() + 1).toString().padStart(2, '0');
+            const y = now.getFullYear();
+            const h = now.getHours().toString().padStart(2, '0');
+            const min = now.getMinutes().toString().padStart(2, '0');
+            const s = now.getSeconds().toString().padStart(2, '0');
+            const dateStr = `${d}/${m}/${y} ${h}:${min}:${s}`;
+            const cashierName = auth?.user?.name || 'Kasir';
+            receipt += `Tanggal : ${dateStr}${LF}`;
+            receipt += `Kasir   : ${cashierName}${LF}`;
+            receipt += `No.     : ${orderData.order_number}${LF}`;
+            receipt += LINE;
+
+            let total = 0;
+            orderData.items.forEach(item => {
+                let itemName = item.product?.name || 'Item';
+                if (itemName.length > 40) itemName = itemName.substring(0, 40);
+                receipt += `${itemName}${LF}`;
+
+                const isGram = item.product?.calculation_method === 'Berdasarkan Berat (Gram)';
+                const formattedQty = parseFloat(item.quantity).toLocaleString('id-ID', { maximumFractionDigits: 1 });
+                const qtyStr = isGram ? `${formattedQty} ons` : `${formattedQty} porsi`;
+                const price = parseFloat(item.price); // Pastikan dikonversi menjadi angka agar format Rupiah sukses
+                const subtotal = price * item.quantity;
+                total += subtotal;
+
+                const line2 = `  ${qtyStr} x ${price.toLocaleString('id-ID')} `;
+                const subtotalStr = subtotal.toLocaleString('id-ID');
+                const spaces = 40 - line2.length - subtotalStr.length;
+                receipt += line2 + ' '.repeat(Math.max(0, spaces)) + subtotalStr + LF;
+            });
+
+            receipt += LINE;
+
+            let finalPrice = total;
+            const dv = parseFloat(paymentData.discount_value) || 0;
+            const discountAmount = paymentData.discount_type === 'percentage'
+                ? (total * dv) / 100
+                : dv;
+
+            receipt += `Subtotal: `.padEnd(25) + total.toLocaleString('id-ID').padStart(15) + LF;
+            receipt += `Diskon  : `.padEnd(25) + discountAmount.toLocaleString('id-ID').padStart(15) + LF;
+            finalPrice = Math.max(0, total - discountAmount);
+
+            receipt += BOLD_ON + `TOTAL   : `.padEnd(20) + finalPrice.toLocaleString('id-ID').padStart(20) + BOLD_OFF + LF;
+
+            if (paymentData.payment_type === 'Cash') {
+                const amountPaid = parseFloat(paymentData.amount_paid) || 0;
+                receipt += `Tunai   : `.padEnd(25) + amountPaid.toLocaleString('id-ID').padStart(15) + LF;
+                // Kembalian dihapus sesuai permintaan
+
+            } else {
+                receipt += `Pembayaran : ${paymentData.payment_type}${LF}`;
+            }
+
+            receipt += LINE;
+            receipt += ALIGN_CENTER + 'Terima Kasih' + LF;
+            receipt += 'Silakan Datang Kembali' + LF + LF + LF + LF + LF + LF;
+            receipt += CUT;
+
+            const printData = [
+                { type: 'raw', format: 'plain', data: receipt }
+            ];
+
+            await qz.print(config, printData);
+        } catch (err) {
+            console.error('Failed to print receipt:', err);
+        }
+    };
+
+    const printSettlement = async () => {
+        try {
+            configureQZ();
+
+            if (!qz.websocket.isActive()) {
+                await qz.websocket.connect();
+            }
+            
+            const savedPrinter = localStorage.getItem('pos_printer');
+            if (!savedPrinter) {
+                alert("Pilih printer kasir terlebih dahulu di menu Setting Printer!");
+                return;
+            }
+
+            const config = qz.configs.create(savedPrinter);
+            
+            const ESC = '\x1B';
+            const GS = '\x1D';
+            const INIT = ESC + '@';
+            const ALIGN_CENTER = ESC + 'a' + '\x01';
+            const ALIGN_LEFT = ESC + 'a' + '\x00';
+            const BOLD_ON = ESC + 'E' + '\x01';
+            const BOLD_OFF = ESC + 'E' + '\x00';
+            const CUT = GS + 'V' + '\x41' + '\x00';
+            const LF = '\x0A';
+            const LINE = '-'.repeat(40) + LF;
+
+            let totalCash = 0;
+            let totalNonCash = 0;
+            let totalDiscount = 0;
+            
+            orders.filter(o => o.status === 'Completed').forEach(o => {
+                const discAmt = parseFloat(o.discount_amount) || 0;
+                const finalPrice = Math.max(0, o.total_price - discAmt);
+                totalDiscount += discAmt;
+                if (o.payment_type === 'Cash') {
+                    totalCash += finalPrice;
+                } else if (o.payment_type === 'Non Cash') {
+                    totalNonCash += finalPrice;
+                }
+            });
+            const grandTotal = totalCash + totalNonCash;
+
+            let receipt = INIT;
+            receipt += ALIGN_CENTER + BOLD_ON + 'Wakyo MTQ' + BOLD_OFF + LF;
+            receipt += BOLD_ON + 'Laporan Settlement' + BOLD_OFF + LF;
+            receipt += LINE;
+            
+            receipt += ALIGN_LEFT;
+            const selectedDate = new Date(currentDate);
+            const d = selectedDate.getDate().toString().padStart(2, '0');
+            const m = (selectedDate.getMonth() + 1).toString().padStart(2, '0');
+            const y = selectedDate.getFullYear();
+            
+            const now = new Date();
+            const pd = now.getDate().toString().padStart(2, '0');
+            const pm = (now.getMonth() + 1).toString().padStart(2, '0');
+            const py = now.getFullYear();
+            const ph = now.getHours().toString().padStart(2, '0');
+            const pmin = now.getMinutes().toString().padStart(2, '0');
+            const ps = now.getSeconds().toString().padStart(2, '0');
+            
+            const cashierName = auth?.user?.name || 'Kasir';
+            const completedOrdersCount = orders.filter(o => o.status === 'Completed').length;
+            
+            receipt += `Hari Pilihan: ${d}/${m}/${y}${LF}`;
+            receipt += `Printed     : ${pd}/${pm}/${py} ${ph}:${pmin}:${ps}${LF}`;
+            receipt += `Kasir       : ${cashierName}${LF}`;
+            receipt += LINE;
+            
+            receipt += `Total Penjualan: `.padEnd(20) + completedOrdersCount.toString().padStart(20) + LF;
+            receipt += `Total Cash     : `.padEnd(20) + totalCash.toLocaleString('id-ID').padStart(20) + LF;
+            receipt += `Total Non Cash : `.padEnd(20) + totalNonCash.toLocaleString('id-ID').padStart(20) + LF;
+            receipt += `Total Diskon   : `.padEnd(20) + totalDiscount.toLocaleString('id-ID').padStart(20) + LF;
+            receipt += LINE;
+            receipt += BOLD_ON + `Grand Total   : `.padEnd(20) + grandTotal.toLocaleString('id-ID').padStart(20) + BOLD_OFF + LF;
+            
+            receipt += LINE;
+            receipt += CUT;
+
+            const printData = [{ type: 'raw', format: 'plain', data: receipt }];
+            await qz.print(config, printData);
+            alert("Settlement berhasil dicetak.");
+        } catch (err) {
+            console.error('Failed to print settlement:', err);
+            alert("Gagal mencetak settlement: " + err.message);
+        }
+    };
+
+    const openDrawer = async () => {
+        try {
+            configureQZ();
+
+            if (!qz.websocket.isActive()) {
+                await qz.websocket.connect();
+            }
+
+            // Cek apakah user sudah pernah memilih printer kasir
+            const savedPrinter = localStorage.getItem('pos_printer');
+            if (savedPrinter) {
+                const config = qz.configs.create(savedPrinter);
+                const data = [
+                    { type: 'raw', format: 'hex', data: '1B700019FA' } // Hex dari python: \x1b\x70\x00\x19\xfa
+                ];
+                await qz.print(config, data);
+            } else {
+                // Jika belum, munculkan modal pengaturan
+                const printers = await qz.printers.find();
+                setAvailablePrinters(printers);
+                const defaultPtr = await qz.printers.getDefault();
+                setSelectedPrinter(defaultPtr);
+                setShowPrinterSettings(true);
+            }
+        } catch (err) {
+            console.error('QZ Tray error:', err);
+            alert('Gagal membuka laci: ' + err.message + '\n\nPastikan aplikasi QZ Tray sudah berjalan.');
+        }
+    };
+
+    const testDrawer = async (pinCommand) => {
+        try {
+            const config = qz.configs.create(selectedPrinter);
+            const data = [
+                { type: 'raw', format: 'hex', data: pinCommand }
+            ];
+            await qz.print(config, data);
+            // Simpan ke localstorage jika berhasil dites
+            localStorage.setItem('pos_printer', selectedPrinter);
+            alert('Berhasil! Printer "' + selectedPrinter + '" sekarang disimpan sebagai printer laci kasir.');
+        } catch (err) {
+            alert('Gagal mengirim: ' + err.message);
+        }
+    };
+
+    useEffect(() => {
+        const handleKeyDown = (e) => {
+            if (e.key === 'F10') {
+                e.preventDefault(); // Mencegah fungsi bawaan browser F10
+                openDrawer();
+            }
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
 
     const handleDateChange = (e) => {
         router.get(route('dashboard'), { date: e.target.value }, { preserveState: true, replace: true });
@@ -712,6 +997,13 @@ export default function PaymentPage({ orders, products, currentDate }) {
                             </div>
                             <button onClick={() => handleDateNav(1)} className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-50 rounded-lg"><ChevronRight className="h-5 w-5" /></button>
                         </div>
+                        <button
+                            onClick={printSettlement}
+                            className="flex items-center gap-2 px-4 py-2 bg-slate-800 text-white rounded-xl shadow-sm hover:bg-slate-900 transition-colors shrink-0 text-sm font-bold"
+                        >
+                            <Printer className="h-4 w-4" />
+                            Settlement
+                        </button>
                         <div className="relative w-48 shrink-0">
                             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                             <input
@@ -739,93 +1031,93 @@ export default function PaymentPage({ orders, products, currentDate }) {
                             const discAmt = parseFloat(order.discount_amount) || 0;
                             const finalOrderPrice = Math.max(0, order.total_price - discAmt);
                             return (
-                            <div key={order.id} className="bg-white rounded-[1.5rem] p-5 shadow-sm hover:shadow-md border border-slate-100 flex flex-col relative overflow-hidden transition-all group">
-                                {/* Edit Button Top Right */}
-                                {order.status !== 'Completed' && (
-                                    <button
-                                        onClick={() => openKasir(order)}
-                                        className="absolute top-4 right-4 h-8 w-8 bg-slate-50 text-slate-400 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-slate-100 hover:text-[#18534F] transition-all"
-                                        title="Edit Pesanan"
-                                    >
-                                        <Edit className="h-4 w-4" />
-                                    </button>
-                                )}
+                                <div key={order.id} className="bg-white rounded-[1.5rem] p-5 shadow-sm hover:shadow-md border border-slate-100 flex flex-col relative overflow-hidden transition-all group">
+                                    {/* Edit Button Top Right */}
+                                    {order.status !== 'Completed' && (
+                                        <button
+                                            onClick={() => openKasir(order)}
+                                            className="absolute top-4 right-4 h-8 w-8 bg-slate-50 text-slate-400 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-slate-100 hover:text-[#18534F] transition-all"
+                                            title="Edit Pesanan"
+                                        >
+                                            <Edit className="h-4 w-4" />
+                                        </button>
+                                    )}
 
-                                {/* Header */}
-                                <div className="flex items-start gap-4 mb-5 pr-8">
-                                    <div className={`h-14 w-14 shrink-0 rounded-2xl flex items-center justify-center text-xl font-black text-white shadow-inner ${order.table_number === 'TA' || !order.table_number ? 'bg-amber-400' : 'bg-[#18534F]'
-                                        }`}>
-                                        {order.table_number || 'TA'}
-                                    </div>
-                                    <div>
-                                        <h3 className="font-extrabold text-slate-900 text-lg leading-tight tracking-tight">{order.order_number}</h3>
-                                        <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-0.5">{order.order_type}</p>
-                                    </div>
-                                </div>
-
-                                <div className="flex justify-between items-center mb-5">
-                                    <StatusBadge status={order.status} />
-                                    <div className="text-right">
-                                        <p className="text-[10px] font-bold text-slate-400 uppercase">{formatDate(order.created_at)}</p>
-                                        <p className="text-xs font-semibold text-slate-700">{formatTime(order.created_at)}</p>
-                                    </div>
-                                </div>
-
-                                {/* Items List Preview */}
-                                <div className="flex-1 mb-5">
-                                    <div className="flex justify-between text-[10px] text-slate-400 uppercase tracking-wider font-bold mb-3 border-b border-slate-100 pb-2">
-                                        <span>Items</span>
-                                        <div className="flex gap-4 w-20 justify-end">
-                                            <span>Qty</span>
+                                    {/* Header */}
+                                    <div className="flex items-start gap-4 mb-5 pr-8">
+                                        <div className={`h-14 w-14 shrink-0 rounded-2xl flex items-center justify-center text-xl font-black text-white shadow-inner ${order.table_number === 'TA' || !order.table_number ? 'bg-amber-400' : 'bg-[#18534F]'
+                                            }`}>
+                                            {order.table_number || 'TA'}
+                                        </div>
+                                        <div>
+                                            <h3 className="font-extrabold text-slate-900 text-lg leading-tight tracking-tight">{order.order_number}</h3>
+                                            <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mt-0.5">{order.order_type}</p>
                                         </div>
                                     </div>
-                                    <ul className="flex flex-col gap-2.5">
-                                        {order.items.slice(0, 3).map((item, idx) => (
-                                            <li key={idx} className="flex justify-between items-start text-sm">
-                                                <span className="font-semibold text-slate-700 flex-1 line-clamp-1 pr-2">{item.product?.name || 'Item'}</span>
-                                                <div className="flex gap-4 w-20 justify-end font-bold text-slate-900">
-                                                    <span>{item.quantity}</span>
-                                                </div>
-                                            </li>
-                                        ))}
-                                        {order.items.length > 3 && (
-                                            <li className="text-center text-xs font-bold text-slate-400 italic mt-2 bg-slate-50 py-1 rounded-lg">
-                                                +{order.items.length - 3} item lainnya
-                                            </li>
-                                        )}
-                                    </ul>
-                                </div>
 
-                                {/* Total & Actions */}
-                                <div className="pt-5 border-t border-dashed border-slate-200 mt-auto">
-                                    <div className="flex justify-between items-end mb-4">
-                                        <span className="font-bold text-slate-400 text-xs uppercase tracking-widest">Total Bayar</span>
-                                        <span className="text-2xl font-black text-[#18534F] tracking-tight">{formatRupiah(finalOrderPrice)}</span>
+                                    <div className="flex justify-between items-center mb-5">
+                                        <StatusBadge status={order.status} />
+                                        <div className="text-right">
+                                            <p className="text-[10px] font-bold text-slate-400 uppercase">{formatDate(order.created_at)}</p>
+                                            <p className="text-xs font-semibold text-slate-700">{formatTime(order.created_at)}</p>
+                                        </div>
                                     </div>
-                                    <div className="grid grid-cols-2 gap-3">
-                                        <button
-                                            onClick={() => { setSelectedOrder(order); setIsDetailsOpen(true); }}
-                                            className="py-3 rounded-xl text-sm font-bold bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors border border-slate-100"
-                                        >
-                                            See Details
-                                        </button>
 
-                                        {order.status !== 'Completed' ? (
+                                    {/* Items List Preview */}
+                                    <div className="flex-1 mb-5">
+                                        <div className="flex justify-between text-[10px] text-slate-400 uppercase tracking-wider font-bold mb-3 border-b border-slate-100 pb-2">
+                                            <span>Items</span>
+                                            <div className="flex gap-4 w-20 justify-end">
+                                                <span>Qty</span>
+                                            </div>
+                                        </div>
+                                        <ul className="flex flex-col gap-2.5">
+                                            {order.items.slice(0, 3).map((item, idx) => (
+                                                <li key={idx} className="flex justify-between items-start text-sm">
+                                                    <span className="font-semibold text-slate-700 flex-1 line-clamp-1 pr-2">{item.product?.name || 'Item'}</span>
+                                                    <div className="flex gap-2 w-auto justify-end font-bold text-slate-900 whitespace-nowrap">
+                                                        <span>{parseFloat(item.quantity).toLocaleString('id-ID', { maximumFractionDigits: 1 })} {item.product?.calculation_method === 'Berdasarkan Berat (Gram)' ? 'ons' : 'porsi'}</span>
+                                                    </div>
+                                                </li>
+                                            ))}
+                                            {order.items.length > 3 && (
+                                                <li className="text-center text-xs font-bold text-slate-400 italic mt-2 bg-slate-50 py-1 rounded-lg">
+                                                    +{order.items.length - 3} item lainnya
+                                                </li>
+                                            )}
+                                        </ul>
+                                    </div>
+
+                                    {/* Total & Actions */}
+                                    <div className="pt-5 border-t border-dashed border-slate-200 mt-auto">
+                                        <div className="flex justify-between items-end mb-4">
+                                            <span className="font-bold text-slate-400 text-xs uppercase tracking-widest">Total Bayar</span>
+                                            <span className="text-2xl font-black text-[#18534F] tracking-tight">{formatRupiah(finalOrderPrice)}</span>
+                                        </div>
+                                        <div className="grid grid-cols-2 gap-3">
                                             <button
-                                                onClick={() => { setSelectedOrder(order); setIsPaymentOpen(true); }}
-                                                className="py-3 rounded-xl text-sm font-black text-slate-900 shadow-md hover:shadow-lg transition-all active:scale-95"
-                                                style={{ backgroundColor: ACCENT }}
+                                                onClick={() => { setSelectedOrder(order); setIsDetailsOpen(true); }}
+                                                className="py-3 rounded-xl text-sm font-bold bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors border border-slate-100"
                                             >
-                                                Pay Bills
+                                                See Details
                                             </button>
-                                        ) : (
-                                            <button disabled className="py-3 rounded-xl text-sm font-bold bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed">
-                                                Paid
-                                            </button>
-                                        )}
+
+                                            {order.status !== 'Completed' ? (
+                                                <button
+                                                    onClick={() => { setSelectedOrder(order); setIsPaymentOpen(true); }}
+                                                    className="py-3 rounded-xl text-sm font-black text-slate-900 shadow-md hover:shadow-lg transition-all active:scale-95"
+                                                    style={{ backgroundColor: ACCENT }}
+                                                >
+                                                    Pay Bills
+                                                </button>
+                                            ) : (
+                                                <button disabled className="py-3 rounded-xl text-sm font-bold bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed">
+                                                    Paid
+                                                </button>
+                                            )}
+                                        </div>
                                     </div>
                                 </div>
-                            </div>
                             );
                         })}
 
@@ -848,8 +1140,64 @@ export default function PaymentPage({ orders, products, currentDate }) {
                     </div>
                 </div>
 
-                <PaymentModal isOpen={isPaymentOpen} onClose={() => setIsPaymentOpen(false)} order={selectedOrder} />
+                <PaymentModal isOpen={isPaymentOpen} onClose={() => setIsPaymentOpen(false)} order={selectedOrder} onPaymentSuccess={printReceipt} />
                 <DetailsModal isOpen={isDetailsOpen} onClose={() => setIsDetailsOpen(false)} order={selectedOrder} />
+
+                {/* Printer Settings Modal for Drawer Testing */}
+                {showPrinterSettings && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-md">
+                        <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl overflow-hidden flex flex-col">
+                            <div className="flex items-center justify-between p-6 bg-slate-50 border-b border-slate-100">
+                                <div>
+                                    <h2 className="text-xl font-bold text-slate-900">Pengaturan Laci Kasir</h2>
+                                </div>
+                                <button onClick={() => setShowPrinterSettings(false)} className="p-2 text-slate-400 hover:text-slate-600 bg-white rounded-xl shadow-sm hover:shadow">
+                                    <X className="h-5 w-5" />
+                                </button>
+                            </div>
+                            <div className="p-6">
+                                <label className="block text-sm font-bold text-slate-700 mb-2">Pilih Printer Kasir Anda</label>
+                                <select
+                                    value={selectedPrinter}
+                                    onChange={(e) => setSelectedPrinter(e.target.value)}
+                                    className="w-full rounded-xl border border-slate-200 py-3 px-4 text-sm font-semibold mb-6 focus:ring-0 focus:border-[#18534F]"
+                                >
+                                    {availablePrinters.map(p => (
+                                        <option key={p} value={p}>{p}</option>
+                                    ))}
+                                </select>
+
+                                <p className="text-xs text-slate-500 mb-3 font-semibold">Coba kirim sinyal buka laci (Tergantung merk printer):</p>
+                                <div className="grid grid-cols-1 gap-3">
+                                    <button
+                                        onClick={() => testDrawer('1B700019FA')}
+                                        className="py-3 px-4 rounded-xl font-bold text-white bg-[#18534F] hover:bg-[#123e3b] transition-colors"
+                                    >
+                                        Test Laci (Tipe Epson 1)
+                                    </button>
+                                    <button
+                                        onClick={() => testDrawer('1B700119FA')}
+                                        className="py-3 px-4 rounded-xl font-bold text-white bg-slate-800 hover:bg-slate-900 transition-colors"
+                                    >
+                                        Test Laci (Tipe Epson 2)
+                                    </button>
+                                    <button
+                                        onClick={() => testDrawer('1B768C')}
+                                        className="py-3 px-4 rounded-xl font-bold text-white bg-slate-800 hover:bg-slate-900 transition-colors"
+                                    >
+                                        Test Laci (Tipe Star)
+                                    </button>
+                                    <button
+                                        onClick={() => testDrawer('07')}
+                                        className="py-3 px-4 rounded-xl font-bold text-white bg-slate-800 hover:bg-slate-900 transition-colors"
+                                    >
+                                        Test Laci (Bel standard)
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                )}
 
             </div>
         </MainDashboard>

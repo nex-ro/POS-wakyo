@@ -16,6 +16,11 @@ use App\Http\Controllers\DashboardController;
 
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\QZSecurityController;
+
+// QZ Tray Security (Public)
+Route::get('/qz/certificate', [QZSecurityController::class, 'certificate'])->name('qz.certificate');
+Route::get('/qz/sign', [QZSecurityController::class, 'sign'])->name('qz.sign');
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
