@@ -32,9 +32,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/orders/{order}/pay', [OrderController::class, 'pay'])->name('orders.pay');
 
     Route::resource('products', ProductController::class)->except(['create', 'show', 'edit'])->middleware('permission:inventory');
-    Route::get('/staff', function() { return Inertia::render('StaffPage'); })->name('staff.index')->middleware('permission:staff');
-    Route::get('/stock-opname', function() { return Inertia::render('StockOpnamePage'); })->name('stock-opname.index')->middleware('permission:stock-opname');
-    
+    Route::get('/stock-opname', [\App\Http\Controllers\StockOpnameController::class, 'index'])->name('stock-opname.index')->middleware('permission:stock-opname');
     // User routes
     Route::resource('employees', \App\Http\Controllers\UserController::class)
         ->parameters(['employees' => 'user'])
@@ -43,7 +41,7 @@ Route::middleware('auth')->group(function () {
         ->middleware('permission:Akun');
         
     // Analytics route
-    Route::get('/analytics', function() { return Inertia::render('AnalyticsPage'); })->name('analytics.index')->middleware('permission:analytics');
+    Route::get('/analytics', [\App\Http\Controllers\AnalyticsController::class, 'index'])->name('analytics.index')->middleware('permission:analytics');
 });
 
 Route::get('/', function () {

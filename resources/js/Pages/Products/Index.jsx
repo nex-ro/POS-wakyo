@@ -46,7 +46,7 @@ function ProductsPageContent({ products }) {
 
     const { delete: destroy } = useForm();
 
-    const categories = ['Semua', 'Ayam', 'Ikan', 'Sayur', 'Minuman', 'Lainnya'];
+    const categories = ['Semua', 'Ayam', 'Ikan', 'Seafood', 'Sayur', 'Minuman', 'Lainnya'];
 
     const filteredItems = products.filter((item) => {
         const matchesQuery = item.name.toLowerCase().includes(query.toLowerCase());

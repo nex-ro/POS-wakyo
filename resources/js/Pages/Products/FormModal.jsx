@@ -235,6 +235,7 @@ export default function FormModal({ isOpen, onClose, product = null }) {
                             >
                                 <option value="Ayam">Ayam</option>
                                 <option value="Ikan">Ikan</option>
+                                <option value="Seafood">Seafood</option>
                                 <option value="Sayur">Sayur</option>
                                 <option value="Minuman">Minuman</option>
                                 <option value="Lainnya">Lainnya</option>

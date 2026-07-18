@@ -35,14 +35,6 @@ const MENU_ITEMS = [
         icon: Package,
         roles: ['admin'],
     },
-    {
-        key: 'staff',
-        title: 'Kelola Staff',
-        subtitle: 'Mengatur kehadiran dan cuti',
-        href: 'staff.index',
-        icon: Users,
-        roles: ['admin'],
-    },
 
     {
         key: 'stock-opname',

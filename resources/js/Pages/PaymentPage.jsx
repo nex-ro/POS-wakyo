@@ -64,7 +64,7 @@ function KasirView({ products, onClose, editingOrder = null }) {
         })) : [],
     });
 
-    const CATEGORY_LIST = ['Ayam', 'Ikan', 'Sayur', 'Minuman', 'Lainnya'];
+    const CATEGORY_LIST = ['Ayam', 'Ikan', 'Seafood', 'Sayur', 'Minuman', 'Lainnya'];
     const categories = ['Semua', ...CATEGORY_LIST];
 
     const filteredItems = products.filter((item) => {
@@ -851,6 +851,7 @@ export default function PaymentPage({ orders, products, currentDate }) {
             receipt += BOLD_ON + `Grand Total   : `.padEnd(20) + grandTotal.toLocaleString('id-ID').padStart(20) + BOLD_OFF + LF;
             
             receipt += LINE;
+            receipt += LF + LF + LF + LF + LF + LF;
             receipt += CUT;
 
             const printData = [{ type: 'raw', format: 'plain', data: receipt }];
