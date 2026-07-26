@@ -3,6 +3,7 @@ import MainDashboard from '@/Layouts/MainDashboard';
 import { useForm, router, usePage } from '@inertiajs/react';
 import { Search, ChevronLeft, ChevronRight, CheckCircle2, Clock, CalendarDays, X, Plus, Minus, Trash2, ShoppingBag, Edit, ArrowLeft, Unlock, Printer } from 'lucide-react';
 import qz from 'qz-tray';
+import toast from 'react-hot-toast';
 
 const ACCENT = '#FECE3C';
 
@@ -131,8 +132,8 @@ function KasirView({ products, onClose, editingOrder = null }) {
 
     const handleSubmit = (e) => {
         e.preventDefault();
-        if (data.items.length === 0) return alert("Pesanan kosong!");
-        if (!data.order_number) return alert("Nomor Pesanan wajib diisi!");
+        if (data.items.length === 0) return toast.error("Pesanan kosong!");
+        if (!data.order_number) return toast.error("Nomor Pesanan wajib diisi!");
 
         if (editingOrder) {
             put(route('orders.update', editingOrder.id), { preserveState: true, preserveScroll: true, onSuccess: () => onClose() });
@@ -783,7 +784,7 @@ export default function PaymentPage({ orders, products, currentDate }) {
             
             const savedPrinter = localStorage.getItem('pos_printer');
             if (!savedPrinter) {
-                alert("Pilih printer kasir terlebih dahulu di menu Setting Printer!");
+                toast.error("Pilih printer kasir terlebih dahulu di menu Setting Printer!");
                 return;
             }
 
@@ -856,10 +857,10 @@ export default function PaymentPage({ orders, products, currentDate }) {
 
             const printData = [{ type: 'raw', format: 'plain', data: receipt }];
             await qz.print(config, printData);
-            alert("Settlement berhasil dicetak.");
+            toast.success("Settlement berhasil dicetak.");
         } catch (err) {
             console.error('Failed to print settlement:', err);
-            alert("Gagal mencetak settlement: " + err.message);
+            toast.error("Gagal mencetak settlement: " + err.message);
         }
     };
 
@@ -889,7 +890,7 @@ export default function PaymentPage({ orders, products, currentDate }) {
             }
         } catch (err) {
             console.error('QZ Tray error:', err);
-            alert('Gagal membuka laci: ' + err.message + '\n\nPastikan aplikasi QZ Tray sudah berjalan.');
+            toast.error('Gagal membuka laci: ' + err.message + '\n\nPastikan aplikasi QZ Tray sudah berjalan.', { duration: 5000 });
         }
     };
 
@@ -902,9 +903,9 @@ export default function PaymentPage({ orders, products, currentDate }) {
             await qz.print(config, data);
             // Simpan ke localstorage jika berhasil dites
             localStorage.setItem('pos_printer', selectedPrinter);
-            alert('Berhasil! Printer "' + selectedPrinter + '" sekarang disimpan sebagai printer laci kasir.');
+            toast.success('Berhasil! Printer "' + selectedPrinter + '" sekarang disimpan sebagai printer laci kasir.', { duration: 5000 });
         } catch (err) {
-            alert('Gagal mengirim: ' + err.message);
+            toast.error('Gagal mengirim: ' + err.message);
         }
     };
 
@@ -930,6 +931,22 @@ export default function PaymentPage({ orders, products, currentDate }) {
     };
     const updateStatus = (orderId, status) => {
         router.patch(route('orders.status.update', orderId), { status }, { preserveScroll: true });
+    };
+
+    const handleReprint = (order) => {
+        const paymentData = {
+            payment_type: order.payment_type,
+            amount_paid: order.amount_paid,
+            discount_type: order.discount_type || 'nominal',
+            discount_value: order.discount_amount || 0,
+        };
+        printReceipt(order, paymentData);
+    };
+
+    const deleteOrder = (orderId) => {
+        if (confirm('Apakah Anda yakin ingin menghapus pesanan ini?')) {
+            router.delete(route('orders.destroy', orderId), { preserveScroll: true });
+        }
     };
 
     const filteredOrders = orders.filter(order => {
@@ -1033,16 +1050,27 @@ export default function PaymentPage({ orders, products, currentDate }) {
                             const finalOrderPrice = Math.max(0, order.total_price - discAmt);
                             return (
                                 <div key={order.id} className="bg-white rounded-[1.5rem] p-5 shadow-sm hover:shadow-md border border-slate-100 flex flex-col relative overflow-hidden transition-all group">
-                                    {/* Edit Button Top Right */}
-                                    {order.status !== 'Completed' && (
-                                        <button
-                                            onClick={() => openKasir(order)}
-                                            className="absolute top-4 right-4 h-8 w-8 bg-slate-50 text-slate-400 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 hover:bg-slate-100 hover:text-[#18534F] transition-all"
-                                            title="Edit Pesanan"
-                                        >
-                                            <Edit className="h-4 w-4" />
-                                        </button>
-                                    )}
+                                    {/* Edit & Delete Button Top Right */}
+                                    <div className="absolute top-4 right-4 flex gap-2 opacity-0 group-hover:opacity-100 transition-all z-10">
+                                        {(order.status !== 'Completed' || (auth?.user?.role && auth.user.role.toLowerCase() === 'admin')) && (
+                                            <button
+                                                onClick={() => deleteOrder(order.id)}
+                                                className="h-8 w-8 bg-slate-50 text-slate-400 rounded-full flex items-center justify-center hover:bg-red-100 hover:text-red-600 transition-colors"
+                                                title="Hapus Pesanan"
+                                            >
+                                                <Trash2 className="h-4 w-4" />
+                                            </button>
+                                        )}
+                                        {order.status !== 'Completed' && (
+                                            <button
+                                                onClick={() => openKasir(order)}
+                                                className="h-8 w-8 bg-slate-50 text-slate-400 rounded-full flex items-center justify-center hover:bg-slate-100 hover:text-[#18534F] transition-colors"
+                                                title="Edit Pesanan"
+                                            >
+                                                <Edit className="h-4 w-4" />
+                                            </button>
+                                        )}
+                                    </div>
 
                                     {/* Header */}
                                     <div className="flex items-start gap-4 mb-5 pr-8">
@@ -1112,8 +1140,11 @@ export default function PaymentPage({ orders, products, currentDate }) {
                                                     Pay Bills
                                                 </button>
                                             ) : (
-                                                <button disabled className="py-3 rounded-xl text-sm font-bold bg-slate-100 text-slate-400 border border-slate-200 cursor-not-allowed">
-                                                    Paid
+                                                <button
+                                                    onClick={() => handleReprint(order)}
+                                                    className="flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition-colors"
+                                                >
+                                                    <Printer className="h-4 w-4" /> Cetak Ulang
                                                 </button>
                                             )}
                                         </div>

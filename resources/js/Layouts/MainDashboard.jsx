@@ -1,5 +1,6 @@
 import { Link, usePage, Head } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
+import { Toaster } from 'react-hot-toast';
 import {
     Menu,
     X,
@@ -354,6 +355,7 @@ export default function MainDashboard({ children, title }) {
 
     return (
         <div className="flex h-screen w-full flex-col overflow-hidden bg-white">
+            <Toaster position="top-center" />
             {pageTitle && <Head title={pageTitle} />}
 
             {/* Header */}

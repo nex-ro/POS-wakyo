@@ -160,4 +160,22 @@ class OrderController extends Controller
 
         return back()->with('success', 'Pembayaran berhasil diselesaikan.');
     }
+
+    /**
+     * Remove the specified order from storage.
+     */
+    public function destroy(Order $order)
+    {
+        if ($order->status === 'Completed' && strtolower(auth()->user()->role) !== 'admin') {
+            return back()->with('error', 'Pesanan yang sudah selesai tidak dapat dihapus.');
+        }
+
+        // Delete order items first
+        $order->items()->delete();
+        
+        // Delete the order
+        $order->delete();
+
+        return back()->with('success', 'Pesanan berhasil dihapus.');
+    }
 }
