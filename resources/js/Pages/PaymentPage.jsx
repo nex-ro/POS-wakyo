@@ -699,7 +699,7 @@ export default function PaymentPage({ orders, products, currentDate }) {
             let receipt = INIT;
             receipt += ALIGN_CENTER + BOLD_ON + 'Wakyo MTQ' + BOLD_OFF + LF;
             receipt += 'Jl Jendral Sudirman No 8D' + LF;
-            receipt += '08xxxxxxx' + LF;
+            receipt += '0823-8515-7676' + LF;
             receipt += LINE;
 
             receipt += ALIGN_LEFT;
@@ -730,8 +730,8 @@ export default function PaymentPage({ orders, products, currentDate }) {
                 const subtotal = price * item.quantity;
                 total += subtotal;
 
-                const line2 = `  ${qtyStr} x ${price.toLocaleString('id-ID')} `;
-                const subtotalStr = subtotal.toLocaleString('id-ID');
+                const line2 = `  ${qtyStr} x ${Math.round(price).toLocaleString('id-ID')} `;
+                const subtotalStr = Math.round(subtotal).toLocaleString('id-ID');
                 const spaces = 40 - line2.length - subtotalStr.length;
                 receipt += line2 + ' '.repeat(Math.max(0, spaces)) + subtotalStr + LF;
             });
@@ -744,15 +744,15 @@ export default function PaymentPage({ orders, products, currentDate }) {
                 ? (total * dv) / 100
                 : dv;
 
-            receipt += `Subtotal: `.padEnd(25) + total.toLocaleString('id-ID').padStart(15) + LF;
-            receipt += `Diskon  : `.padEnd(25) + discountAmount.toLocaleString('id-ID').padStart(15) + LF;
+            receipt += `Subtotal: `.padEnd(25) + Math.round(total).toLocaleString('id-ID').padStart(15) + LF;
+            receipt += `Diskon  : `.padEnd(25) + Math.round(discountAmount).toLocaleString('id-ID').padStart(15) + LF;
             finalPrice = Math.max(0, total - discountAmount);
 
-            receipt += BOLD_ON + `TOTAL   : `.padEnd(20) + finalPrice.toLocaleString('id-ID').padStart(20) + BOLD_OFF + LF;
+            receipt += BOLD_ON + `TOTAL   : `.padEnd(20) + Math.round(finalPrice).toLocaleString('id-ID').padStart(20) + BOLD_OFF + LF;
 
             if (paymentData.payment_type === 'Cash') {
                 const amountPaid = parseFloat(paymentData.amount_paid) || 0;
-                receipt += `Tunai   : `.padEnd(25) + amountPaid.toLocaleString('id-ID').padStart(15) + LF;
+                receipt += `Tunai   : `.padEnd(25) + Math.round(amountPaid).toLocaleString('id-ID').padStart(15) + LF;
                 // Kembalian dihapus sesuai permintaan
 
             } else {
@@ -775,13 +775,15 @@ export default function PaymentPage({ orders, products, currentDate }) {
     };
 
     const printSettlement = async () => {
+        if (!window.confirm("Apakah Anda yakin ingin mencetak laporan settlement?")) return;
+
         try {
             configureQZ();
 
             if (!qz.websocket.isActive()) {
                 await qz.websocket.connect();
             }
-            
+
             const savedPrinter = localStorage.getItem('pos_printer');
             if (!savedPrinter) {
                 toast.error("Pilih printer kasir terlebih dahulu di menu Setting Printer!");
@@ -789,7 +791,7 @@ export default function PaymentPage({ orders, products, currentDate }) {
             }
 
             const config = qz.configs.create(savedPrinter);
-            
+
             const ESC = '\x1B';
             const GS = '\x1D';
             const INIT = ESC + '@';
@@ -804,7 +806,7 @@ export default function PaymentPage({ orders, products, currentDate }) {
             let totalCash = 0;
             let totalNonCash = 0;
             let totalDiscount = 0;
-            
+
             orders.filter(o => o.status === 'Completed').forEach(o => {
                 const discAmt = parseFloat(o.discount_amount) || 0;
                 const finalPrice = Math.max(0, o.total_price - discAmt);
@@ -821,13 +823,13 @@ export default function PaymentPage({ orders, products, currentDate }) {
             receipt += ALIGN_CENTER + BOLD_ON + 'Wakyo MTQ' + BOLD_OFF + LF;
             receipt += BOLD_ON + 'Laporan Settlement' + BOLD_OFF + LF;
             receipt += LINE;
-            
+
             receipt += ALIGN_LEFT;
             const selectedDate = new Date(currentDate);
             const d = selectedDate.getDate().toString().padStart(2, '0');
             const m = (selectedDate.getMonth() + 1).toString().padStart(2, '0');
             const y = selectedDate.getFullYear();
-            
+
             const now = new Date();
             const pd = now.getDate().toString().padStart(2, '0');
             const pm = (now.getMonth() + 1).toString().padStart(2, '0');
@@ -835,22 +837,22 @@ export default function PaymentPage({ orders, products, currentDate }) {
             const ph = now.getHours().toString().padStart(2, '0');
             const pmin = now.getMinutes().toString().padStart(2, '0');
             const ps = now.getSeconds().toString().padStart(2, '0');
-            
+
             const cashierName = auth?.user?.name || 'Kasir';
             const completedOrdersCount = orders.filter(o => o.status === 'Completed').length;
-            
+
             receipt += `Hari Pilihan: ${d}/${m}/${y}${LF}`;
             receipt += `Printed     : ${pd}/${pm}/${py} ${ph}:${pmin}:${ps}${LF}`;
             receipt += `Kasir       : ${cashierName}${LF}`;
             receipt += LINE;
-            
+
             receipt += `Total Penjualan: `.padEnd(20) + completedOrdersCount.toString().padStart(20) + LF;
-            receipt += `Total Cash     : `.padEnd(20) + totalCash.toLocaleString('id-ID').padStart(20) + LF;
-            receipt += `Total Non Cash : `.padEnd(20) + totalNonCash.toLocaleString('id-ID').padStart(20) + LF;
-            receipt += `Total Diskon   : `.padEnd(20) + totalDiscount.toLocaleString('id-ID').padStart(20) + LF;
+            receipt += `Total Cash     : `.padEnd(20) + Math.round(totalCash).toLocaleString('id-ID').padStart(20) + LF;
+            receipt += `Total Non Cash : `.padEnd(20) + Math.round(totalNonCash).toLocaleString('id-ID').padStart(20) + LF;
+            receipt += `Total Diskon   : `.padEnd(20) + Math.round(totalDiscount).toLocaleString('id-ID').padStart(20) + LF;
             receipt += LINE;
-            receipt += BOLD_ON + `Grand Total   : `.padEnd(20) + grandTotal.toLocaleString('id-ID').padStart(20) + BOLD_OFF + LF;
-            
+            receipt += BOLD_ON + `Grand Total   : `.padEnd(20) + Math.round(grandTotal).toLocaleString('id-ID').padStart(20) + BOLD_OFF + LF;
+
             receipt += LINE;
             receipt += LF + LF + LF + LF + LF + LF;
             receipt += CUT;
