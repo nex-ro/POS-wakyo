@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import MainDashboard from '@/Layouts/MainDashboard';
 import { useForm, router, usePage } from '@inertiajs/react';
-import { Search, ChevronLeft, ChevronRight, CheckCircle2, Clock, CalendarDays, X, Plus, Minus, Trash2, ShoppingBag, Edit, ArrowLeft, Unlock, Printer } from 'lucide-react';
+import { Search, ChevronLeft, ChevronRight, CheckCircle2, Clock, CalendarDays, X, Plus, Minus, Trash2, ShoppingBag, Edit, ArrowLeft, Unlock, Printer, Undo2 } from 'lucide-react';
 import qz from 'qz-tray';
 import toast from 'react-hot-toast';
 
@@ -624,6 +624,27 @@ function DetailsModal({ isOpen, onClose, order }) {
                         <span className="text-sm font-bold text-slate-500 uppercase tracking-widest">Total Bayar</span>
                         <span className="text-3xl font-black text-[#18534F]">{formatRupiah(finalPrice)}</span>
                     </div>
+                    {order.status === 'Completed' && (
+                        <div className="mb-6 pt-4 border-t border-slate-200">
+                            <h4 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">Detail Pembayaran</h4>
+                            <div className="flex justify-between items-center mb-2">
+                                <span className="text-sm font-medium text-slate-600">Metode Pembayaran</span>
+                                <span className="text-sm font-bold text-slate-800">{order.payment_type}</span>
+                            </div>
+                            {order.payment_type === 'Cash' && (
+                                <>
+                                    <div className="flex justify-between items-center mb-2">
+                                        <span className="text-sm font-medium text-slate-600">Uang Diterima</span>
+                                        <span className="text-sm font-bold text-slate-800">{formatRupiah(order.amount_paid)}</span>
+                                    </div>
+                                    <div className="flex justify-between items-center">
+                                        <span className="text-sm font-medium text-slate-600">Kembalian</span>
+                                        <span className="text-sm font-bold text-slate-800">{formatRupiah(order.amount_paid - finalPrice)}</span>
+                                    </div>
+                                </>
+                            )}
+                        </div>
+                    )}
                     <button onClick={onClose} className="w-full py-4 rounded-xl font-bold text-white bg-slate-900 hover:bg-slate-800 transition-colors shadow-md">
                         Tutup Detail
                     </button>
@@ -774,9 +795,49 @@ export default function PaymentPage({ orders, products, currentDate }) {
         }
     };
 
-    const printSettlement = async () => {
-        if (!window.confirm("Apakah Anda yakin ingin mencetak laporan settlement?")) return;
+    const printSettlement = () => {
+        toast.custom((t) => (
+            <div className={`${t.visible ? 'animate-enter' : 'animate-leave'} max-w-lg w-full bg-white shadow-2xl rounded-2xl pointer-events-auto flex flex-col ring-1 ring-black/10 overflow-hidden`}>
+                <div className="p-6 flex items-start gap-5">
+                    <div className="flex-shrink-0">
+                        <img 
+                            src="/storage/wakyo.jpg" 
+                            alt="Wakyo" 
+                            className="h-16 w-16 rounded-full object-cover shadow-sm border border-slate-200"
+                            onError={(e) => { e.target.onerror = null; e.target.src = '/storage/wakyo.jpg'; }} 
+                        />
+                    </div>
+                    <div className="flex-1 pt-1">
+                        <p className="text-xl font-extrabold text-slate-900">
+                            Cetak Settlement
+                        </p>
+                        <p className="mt-2 text-base text-slate-600 font-medium leading-relaxed">
+                            Apakah Anda yakin ingin mencetak laporan settlement hari ini?
+                        </p>
+                    </div>
+                </div>
+                <div className="flex border-t border-slate-100 bg-slate-50/80">
+                    <button
+                        onClick={() => toast.dismiss(t.id)}
+                        className="w-1/2 p-5 flex items-center justify-center text-base font-bold text-slate-500 hover:text-slate-800 hover:bg-slate-100 transition-colors"
+                    >
+                        Batal
+                    </button>
+                    <button
+                        onClick={() => {
+                            toast.dismiss(t.id);
+                            executePrintSettlement();
+                        }}
+                        className="w-1/2 border-l border-slate-200 p-5 flex items-center justify-center text-base font-extrabold text-blue-600 hover:text-blue-700 hover:bg-blue-50 transition-colors"
+                    >
+                        Ya, Cetak
+                    </button>
+                </div>
+            </div>
+        ), { duration: Infinity, position: 'top-center' });
+    };
 
+    const executePrintSettlement = async () => {
         try {
             configureQZ();
 
@@ -935,6 +996,48 @@ export default function PaymentPage({ orders, products, currentDate }) {
         router.patch(route('orders.status.update', orderId), { status }, { preserveScroll: true });
     };
 
+    const revertToOnProcess = (orderId) => {
+        toast.custom((t) => (
+            <div className={`${t.visible ? 'animate-in fade-in slide-in-from-top-4' : 'animate-out fade-out slide-out-to-top-4'} duration-300 max-w-sm w-full bg-white shadow-[0_20px_50px_-12px_rgba(0,0,0,0.15)] rounded-[1.5rem] pointer-events-auto flex flex-col p-6 ring-1 ring-slate-100 relative overflow-hidden`}>
+                <div className="absolute -top-10 -right-10 w-32 h-32 bg-amber-100 rounded-full blur-3xl opacity-50 pointer-events-none"></div>
+                
+                <div className="relative z-10 flex flex-col gap-5">
+                    <div className="flex items-center gap-4">
+                        <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-amber-50 to-amber-100 border border-amber-200 flex items-center justify-center shadow-inner shrink-0">
+                            <Undo2 className="h-6 w-6 text-amber-600" />
+                        </div>
+                        <div>
+                            <h3 className="text-lg font-black text-slate-900 tracking-tight leading-none mb-1.5">Batalkan Selesai?</h3>
+                            <p className="text-[10px] font-bold text-amber-600 uppercase tracking-widest">Revert Status</p>
+                        </div>
+                    </div>
+                    
+                    <p className="text-sm text-slate-600 font-medium leading-relaxed bg-slate-50/80 p-4 rounded-xl border border-slate-100/80">
+                        Pesanan ini akan ditarik kembali ke tab <b className="text-slate-800">On Process</b>. Anda bisa mengedit item atau melakukan pembayaran ulang.
+                    </p>
+
+                    <div className="flex items-center gap-3 mt-1">
+                        <button
+                            onClick={() => toast.dismiss(t.id)}
+                            className="flex-1 py-3 rounded-xl text-sm font-bold bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 hover:text-slate-900 transition-all active:scale-95"
+                        >
+                            Batal
+                        </button>
+                        <button
+                            onClick={() => {
+                                toast.dismiss(t.id);
+                                updateStatus(orderId, 'In Progress');
+                            }}
+                            className="flex-1 py-3 rounded-xl text-sm font-black bg-amber-500 text-white shadow-lg shadow-amber-500/30 hover:bg-amber-600 hover:shadow-xl hover:shadow-amber-500/40 transition-all active:scale-95 flex items-center justify-center gap-2"
+                        >
+                            <Undo2 className="h-4 w-4" /> Ya, Tarik
+                        </button>
+                    </div>
+                </div>
+            </div>
+        ), { duration: Infinity, position: 'top-center' });
+    };
+
     const handleReprint = (order) => {
         const paymentData = {
             payment_type: order.payment_type,
@@ -1087,7 +1190,14 @@ export default function PaymentPage({ orders, products, currentDate }) {
                                     </div>
 
                                     <div className="flex justify-between items-center mb-5">
-                                        <StatusBadge status={order.status} />
+                                        <div className="flex items-center gap-2">
+                                            <StatusBadge status={order.status} />
+                                            {order.status === 'Completed' && order.payment_type && (
+                                                <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-widest border ${order.payment_type === 'Cash' ? 'bg-emerald-50 text-emerald-700 border-emerald-100' : 'bg-blue-50 text-blue-700 border-blue-100'}`}>
+                                                    {order.payment_type}
+                                                </span>
+                                            )}
+                                        </div>
                                         <div className="text-right">
                                             <p className="text-[10px] font-bold text-slate-400 uppercase">{formatDate(order.created_at)}</p>
                                             <p className="text-xs font-semibold text-slate-700">{formatTime(order.created_at)}</p>
@@ -1142,12 +1252,21 @@ export default function PaymentPage({ orders, products, currentDate }) {
                                                     Pay Bills
                                                 </button>
                                             ) : (
-                                                <button
-                                                    onClick={() => handleReprint(order)}
-                                                    className="flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition-colors"
-                                                >
-                                                    <Printer className="h-4 w-4" /> Cetak Ulang
-                                                </button>
+                                                <div className="flex gap-2">
+                                                    <button
+                                                        onClick={() => handleReprint(order)}
+                                                        className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 transition-colors"
+                                                    >
+                                                        <Printer className="h-4 w-4" /> Cetak
+                                                    </button>
+                                                    <button
+                                                        onClick={() => revertToOnProcess(order.id)}
+                                                        className="flex items-center justify-center gap-2 px-3 py-3 rounded-xl text-sm font-bold bg-amber-50 text-amber-600 border border-amber-200 hover:bg-amber-100 transition-colors"
+                                                        title="Kembalikan ke On Process"
+                                                    >
+                                                        <Undo2 className="h-4 w-4" />
+                                                    </button>
+                                                </div>
                                             )}
                                         </div>
                                     </div>
