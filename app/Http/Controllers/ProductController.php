@@ -62,6 +62,8 @@ class ProductController extends Controller
             }
             $path = $request->file('image')->store('products', 'public');
             $validated['image'] = $path;
+        } else {
+            unset($validated['image']);
         }
 
         $product->update($validated);

@@ -108,7 +108,7 @@ function KasirView({ products, onClose, editingOrder = null }) {
                     const current = parseFloat(item.quantity) || 0;
                     const calculated = current + val;
                     newQuantity = item.isGram ? parseFloat(calculated.toFixed(2)) : calculated;
-                    if (newQuantity < (item.isGram ? 0.1 : 1)) {
+                    if (newQuantity < (item.isGram ? 0.1 : 0.5)) {
                         return item;
                     }
                 }
@@ -307,12 +307,12 @@ function KasirView({ products, onClose, editingOrder = null }) {
                                     </div>
                                     <div className="flex items-center justify-between border-t border-slate-50 pt-3">
                                         <div className="flex items-center gap-2 bg-slate-50 rounded-xl p-1 border border-slate-100">
-                                            <button type="button" onClick={() => updateQuantity(item.product_id, item.isGram ? -0.1 : -1)} className="p-1.5 rounded-lg bg-white text-slate-600 hover:text-slate-900 shadow-sm"><Minus className="h-3.5 w-3.5" /></button>
+                                            <button type="button" onClick={() => updateQuantity(item.product_id, item.isGram ? -0.1 : -0.5)} className="p-1.5 rounded-lg bg-white text-slate-600 hover:text-slate-900 shadow-sm"><Minus className="h-3.5 w-3.5" /></button>
                                             <div className="flex items-center justify-center bg-transparent w-16 text-center">
                                                 <input
                                                     type="number"
-                                                    step={item.isGram ? "0.01" : "1"}
-                                                    min={item.isGram ? "0.1" : "1"}
+                                                    step={item.isGram ? "0.01" : "0.5"}
+                                                    min={item.isGram ? "0.1" : "0.5"}
                                                     value={Number(item.quantity)}
                                                     onChange={(e) => updateQuantity(item.product_id, e.target.value, true)}
                                                     onBlur={(e) => {
@@ -321,15 +321,15 @@ function KasirView({ products, onClose, editingOrder = null }) {
                                                             val = parseFloat(val.toFixed(2));
                                                             if (val < 0.1) val = 0.1;
                                                         } else {
-                                                            val = Math.round(val);
-                                                            if (val < 1) val = 1;
+                                                            val = Math.round(val * 2) / 2;
+                                                            if (val < 0.5) val = 0.5;
                                                         }
                                                         updateQuantity(item.product_id, val, true);
                                                     }}
                                                     className="w-full text-center bg-transparent border-none focus:ring-0 p-0 text-sm font-bold text-slate-800"
                                                 />
                                             </div>
-                                            <button type="button" onClick={() => updateQuantity(item.product_id, item.isGram ? 0.1 : 1)} className="p-1.5 rounded-lg bg-white text-slate-600 hover:text-slate-900 shadow-sm"><Plus className="h-3.5 w-3.5" /></button>
+                                            <button type="button" onClick={() => updateQuantity(item.product_id, item.isGram ? 0.1 : 0.5)} className="p-1.5 rounded-lg bg-white text-slate-600 hover:text-slate-900 shadow-sm"><Plus className="h-3.5 w-3.5" /></button>
                                         </div>
                                         <button type="button" onClick={() => removeItem(item.product_id)} className="text-red-400 hover:text-red-500 p-2 hover:bg-red-50 rounded-xl transition-colors">
                                             <Trash2 className="h-4 w-4" />
@@ -800,11 +800,11 @@ export default function PaymentPage({ orders, products, currentDate }) {
             <div className={`${t.visible ? 'animate-enter' : 'animate-leave'} max-w-lg w-full bg-white shadow-2xl rounded-2xl pointer-events-auto flex flex-col ring-1 ring-black/10 overflow-hidden`}>
                 <div className="p-6 flex items-start gap-5">
                     <div className="flex-shrink-0">
-                        <img 
-                            src="/storage/wakyo.jpg" 
-                            alt="Wakyo" 
+                        <img
+                            src="/storage/wakyo.jpg"
+                            alt="Wakyo"
                             className="h-16 w-16 rounded-full object-cover shadow-sm border border-slate-200"
-                            onError={(e) => { e.target.onerror = null; e.target.src = '/storage/wakyo.jpg'; }} 
+                            onError={(e) => { e.target.onerror = null; e.target.src = '/storage/wakyo.jpg'; }}
                         />
                     </div>
                     <div className="flex-1 pt-1">
@@ -1000,7 +1000,7 @@ export default function PaymentPage({ orders, products, currentDate }) {
         toast.custom((t) => (
             <div className={`${t.visible ? 'animate-in fade-in slide-in-from-top-4' : 'animate-out fade-out slide-out-to-top-4'} duration-300 max-w-sm w-full bg-white shadow-[0_20px_50px_-12px_rgba(0,0,0,0.15)] rounded-[1.5rem] pointer-events-auto flex flex-col p-6 ring-1 ring-slate-100 relative overflow-hidden`}>
                 <div className="absolute -top-10 -right-10 w-32 h-32 bg-amber-100 rounded-full blur-3xl opacity-50 pointer-events-none"></div>
-                
+
                 <div className="relative z-10 flex flex-col gap-5">
                     <div className="flex items-center gap-4">
                         <div className="h-12 w-12 rounded-2xl bg-gradient-to-br from-amber-50 to-amber-100 border border-amber-200 flex items-center justify-center shadow-inner shrink-0">
@@ -1011,7 +1011,7 @@ export default function PaymentPage({ orders, products, currentDate }) {
                             <p className="text-[10px] font-bold text-amber-600 uppercase tracking-widest">Revert Status</p>
                         </div>
                     </div>
-                    
+
                     <p className="text-sm text-slate-600 font-medium leading-relaxed bg-slate-50/80 p-4 rounded-xl border border-slate-100/80">
                         Pesanan ini akan ditarik kembali ke tab <b className="text-slate-800">On Process</b>. Anda bisa mengedit item atau melakukan pembayaran ulang.
                     </p>
