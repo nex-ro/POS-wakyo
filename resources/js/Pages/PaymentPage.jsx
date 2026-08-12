@@ -59,8 +59,8 @@ function KasirView({ products, onClose, editingOrder = null }) {
         items: editingOrder ? editingOrder.items.map(i => ({
             product_id: i.product_id,
             name: i.product?.name || 'Item',
-            price: i.price,
-            quantity: i.quantity,
+            price: parseFloat(i.price),
+            quantity: parseFloat(i.quantity),
             isGram: i.product?.calculation_method === 'Berdasarkan Berat (Gram)'
         })) : [],
     });
@@ -85,7 +85,7 @@ function KasirView({ products, onClose, editingOrder = null }) {
         const existingItem = data.items.find(item => item.product_id === product.id);
         if (existingItem) {
             setData('items', data.items.map(item =>
-                item.product_id === product.id ? { ...item, quantity: item.quantity + 1 } : item
+                item.product_id === product.id ? { ...item, quantity: parseFloat(item.quantity) + 1 } : item
             ));
         } else {
             setData('items', [...data.items, {
@@ -135,10 +135,28 @@ function KasirView({ products, onClose, editingOrder = null }) {
         if (data.items.length === 0) return toast.error("Pesanan kosong!");
         if (!data.order_number) return toast.error("Nomor Pesanan wajib diisi!");
 
+        const handleFormError = (errors) => {
+            if (errors.order_number) {
+                toast.error(errors.order_number);
+            } else {
+                toast.error("Terjadi kesalahan. Silakan periksa form Anda.");
+            }
+        };
+
         if (editingOrder) {
-            put(route('orders.update', editingOrder.id), { preserveState: true, preserveScroll: true, onSuccess: () => onClose() });
+            put(route('orders.update', editingOrder.id), { 
+                preserveState: true, 
+                preserveScroll: true, 
+                onSuccess: () => onClose(),
+                onError: handleFormError
+            });
         } else {
-            post(route('orders.store'), { preserveState: true, preserveScroll: true, onSuccess: () => onClose() });
+            post(route('orders.store'), { 
+                preserveState: true, 
+                preserveScroll: true, 
+                onSuccess: () => onClose(),
+                onError: handleFormError
+            });
         }
     };
 
@@ -509,7 +527,7 @@ function PaymentModal({ isOpen, onClose, order, onPaymentSuccess }) {
                                             : 'border-slate-100 bg-white text-slate-500 hover:border-slate-200'
                                             }`}
                                     >
-                                        {type}
+                                        {type === 'Non Cash' ? 'Transfer' : type}
                                     </button>
                                 ))}
                             </div>
@@ -572,9 +590,9 @@ function DetailsModal({ isOpen, onClose, order }) {
                         </div>
                         <h2 className="text-3xl font-black text-slate-900 tracking-tight">{order.order_number}</h2>
                         <div className="flex items-center gap-4 mt-2 text-sm font-medium text-slate-500">
-                            <span>{formatDate(order.created_at)}</span>
+                            <span>{formatDate(order.status === 'Completed' ? order.updated_at : order.created_at)}</span>
                             <span className="w-1 h-1 rounded-full bg-slate-300" />
-                            <span>{formatTime(order.created_at)}</span>
+                            <span>{formatTime(order.status === 'Completed' ? order.updated_at : order.created_at)}</span>
                             {order.table_number && (
                                 <>
                                     <span className="w-1 h-1 rounded-full bg-slate-300" />
@@ -629,7 +647,7 @@ function DetailsModal({ isOpen, onClose, order }) {
                             <h4 className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-3">Detail Pembayaran</h4>
                             <div className="flex justify-between items-center mb-2">
                                 <span className="text-sm font-medium text-slate-600">Metode Pembayaran</span>
-                                <span className="text-sm font-bold text-slate-800">{order.payment_type}</span>
+                                <span className="text-sm font-bold text-slate-800">{order.payment_type === 'Non Cash' ? 'Transfer' : order.payment_type}</span>
                             </div>
                             {order.payment_type === 'Cash' && (
                                 <>
@@ -909,7 +927,7 @@ export default function PaymentPage({ orders, products, currentDate }) {
 
             receipt += `Total Penjualan: `.padEnd(20) + completedOrdersCount.toString().padStart(20) + LF;
             receipt += `Total Cash     : `.padEnd(20) + Math.round(totalCash).toLocaleString('id-ID').padStart(20) + LF;
-            receipt += `Total Non Cash : `.padEnd(20) + Math.round(totalNonCash).toLocaleString('id-ID').padStart(20) + LF;
+            receipt += `Total Transfer : `.padEnd(20) + Math.round(totalNonCash).toLocaleString('id-ID').padStart(20) + LF;
             receipt += `Total Diskon   : `.padEnd(20) + Math.round(totalDiscount).toLocaleString('id-ID').padStart(20) + LF;
             receipt += LINE;
             receipt += BOLD_ON + `Grand Total   : `.padEnd(20) + Math.round(grandTotal).toLocaleString('id-ID').padStart(20) + BOLD_OFF + LF;
@@ -1039,9 +1057,10 @@ export default function PaymentPage({ orders, products, currentDate }) {
     };
 
     const handleReprint = (order) => {
+        const finalPrice = Math.max(0, order.total_price - (order.discount_amount || 0));
         const paymentData = {
             payment_type: order.payment_type,
-            amount_paid: order.amount_paid,
+            amount_paid: order.payment_type === 'Cash' ? finalPrice : order.amount_paid,
             discount_type: order.discount_type || 'nominal',
             discount_value: order.discount_amount || 0,
         };
@@ -1199,8 +1218,8 @@ export default function PaymentPage({ orders, products, currentDate }) {
                                             )}
                                         </div>
                                         <div className="text-right">
-                                            <p className="text-[10px] font-bold text-slate-400 uppercase">{formatDate(order.created_at)}</p>
-                                            <p className="text-xs font-semibold text-slate-700">{formatTime(order.created_at)}</p>
+                                            <p className="text-[10px] font-bold text-slate-400 uppercase">{formatDate(order.status === 'Completed' ? order.updated_at : order.created_at)}</p>
+                                            <p className="text-xs font-semibold text-slate-700">{formatTime(order.status === 'Completed' ? order.updated_at : order.created_at)}</p>
                                         </div>
                                     </div>
 

@@ -36,6 +36,8 @@ class OrderController extends Controller
             'items.*.quantity' => 'required|numeric|min:0.1',
             'items.*.price' => 'required|numeric',
             'items.*.isGram' => 'nullable|boolean',
+        ], [
+            'order_number.unique' => 'Nomor Pesanan ini sudah digunakan. Silakan gunakan nomor lain.'
         ]);
 
         // Calculation for total price
@@ -79,6 +81,8 @@ class OrderController extends Controller
             'items.*.quantity' => 'required|numeric|min:0.1',
             'items.*.price' => 'required|numeric',
             'items.*.isGram' => 'nullable|boolean',
+        ], [
+            'order_number.unique' => 'Nomor Pesanan ini sudah digunakan. Silakan gunakan nomor lain.'
         ]);
 
         $rawTotalPrice = collect($validated['items'])->sum(function ($item) {
