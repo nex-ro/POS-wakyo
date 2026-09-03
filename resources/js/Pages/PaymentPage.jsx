@@ -144,16 +144,16 @@ function KasirView({ products, onClose, editingOrder = null }) {
         };
 
         if (editingOrder) {
-            put(route('orders.update', editingOrder.id), { 
-                preserveState: true, 
-                preserveScroll: true, 
+            put(route('orders.update', editingOrder.id), {
+                preserveState: true,
+                preserveScroll: true,
                 onSuccess: () => onClose(),
                 onError: handleFormError
             });
         } else {
-            post(route('orders.store'), { 
-                preserveState: true, 
-                preserveScroll: true, 
+            post(route('orders.store'), {
+                preserveState: true,
+                preserveScroll: true,
                 onSuccess: () => onClose(),
                 onError: handleFormError
             });
@@ -816,6 +816,9 @@ export default function PaymentPage({ orders, products, currentDate }) {
     };
 
     const printSettlement = () => {
+        const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+        const todayName = days[new Date().getDay()];
+
         toast.custom((t) => (
             <div className={`${t.visible ? 'animate-enter' : 'animate-leave'} max-w-lg w-full bg-white shadow-2xl rounded-2xl pointer-events-auto flex flex-col ring-1 ring-black/10 overflow-hidden`}>
                 <div className="p-6 flex items-start gap-5">
@@ -832,7 +835,7 @@ export default function PaymentPage({ orders, products, currentDate }) {
                             Cetak Settlement
                         </p>
                         <p className="mt-2 text-base text-slate-600 font-medium leading-relaxed">
-                            Apakah Anda yakin ingin mencetak laporan settlement hari ini?
+                            Apakah Anda yakin ingin mencetak laporan settlement hari ini ({todayName})?
                         </p>
                     </div>
                 </div>
@@ -906,10 +909,12 @@ export default function PaymentPage({ orders, products, currentDate }) {
             receipt += LINE;
 
             receipt += ALIGN_LEFT;
+            const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
             const selectedDate = new Date(currentDate);
             const d = selectedDate.getDate().toString().padStart(2, '0');
             const m = (selectedDate.getMonth() + 1).toString().padStart(2, '0');
             const y = selectedDate.getFullYear();
+            const selDayName = days[selectedDate.getDay()];
 
             const now = new Date();
             const pd = now.getDate().toString().padStart(2, '0');
@@ -918,12 +923,13 @@ export default function PaymentPage({ orders, products, currentDate }) {
             const ph = now.getHours().toString().padStart(2, '0');
             const pmin = now.getMinutes().toString().padStart(2, '0');
             const ps = now.getSeconds().toString().padStart(2, '0');
+            const printDayName = days[now.getDay()];
 
             const cashierName = auth?.user?.name || 'Kasir';
             const completedOrdersCount = orders.filter(o => o.status === 'Completed').length;
 
-            receipt += `Hari Pilihan: ${d}/${m}/${y}${LF}`;
-            receipt += `Printed     : ${pd}/${pm}/${py} ${ph}:${pmin}:${ps}${LF}`;
+            receipt += `Hari Pilihan: ${selDayName}, ${d}/${m}/${y}${LF}`;
+            receipt += `Printed     : ${printDayName}, ${pd}/${pm}/${py} ${ph}:${pmin}:${ps}${LF}`;
             receipt += `Kasir       : ${cashierName}${LF}`;
             receipt += LINE;
 
