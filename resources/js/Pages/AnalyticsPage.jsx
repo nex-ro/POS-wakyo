@@ -1,11 +1,11 @@
 import React from 'react';
 import { Head, router } from '@inertiajs/react';
 import MainDashboard from '@/Layouts/MainDashboard';
-import { 
-    TrendingUp, 
-    ShoppingBag, 
-    AlertTriangle, 
-    Package, 
+import {
+    TrendingUp,
+    ShoppingBag,
+    AlertTriangle,
+    Package,
     DollarSign,
     Clock,
     CreditCard,
@@ -22,7 +22,7 @@ const formatCurrency = (amount) => {
 };
 
 export default function AnalyticsPage({ metrics = { grossRevenue: 0, totalOrders: 0, averageOrderValue: 0, periodLabel: 'Hari Ini' }, revenueTrend = [], topProducts = [], paymentMethods = [], recentTransactions = [], currentFilter = 'today' }) {
-    
+
     const handleFilterChange = (e) => {
         router.get(route('analytics.index'), { filter: e.target.value }, {
             preserveState: true,
@@ -38,17 +38,17 @@ export default function AnalyticsPage({ metrics = { grossRevenue: 0, totalOrders
             <Head title="Analitik" />
 
             <div className="p-6 sm:p-8 max-w-7xl mx-auto space-y-8">
-                
+
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
                         <h1 className="text-2xl font-bold text-slate-900">Analitik & Laporan</h1>
                         <p className="text-slate-500 mt-1">Ringkasan performa bisnis Anda untuk {metrics.periodLabel}.</p>
                     </div>
-                    
+
                     {/* Filter Dropdown */}
                     <div className="relative">
-                        <select 
+                        <select
                             value={currentFilter}
                             onChange={handleFilterChange}
                             className="appearance-none bg-white border border-slate-200 text-slate-700 py-2 pl-4 pr-10 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#FECE3C] focus:border-transparent font-medium shadow-sm cursor-pointer"
@@ -73,7 +73,7 @@ export default function AnalyticsPage({ metrics = { grossRevenue: 0, totalOrders
                                 <DollarSign size={24} />
                             </div>
                             <div>
-                                <p className="text-sm font-medium text-slate-500">Gross Revenue</p>
+                                <p className="text-sm font-medium text-slate-500">Total Pendapatan</p>
                                 <h3 className="text-2xl font-bold text-slate-900 mt-1">{formatCurrency(metrics.grossRevenue)}</h3>
                             </div>
                         </div>
@@ -114,32 +114,32 @@ export default function AnalyticsPage({ metrics = { grossRevenue: 0, totalOrders
 
                 {/* Main Content Grid */}
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                    
+                    {console.log(revenueTrend)}
                     {/* Revenue Trend Chart */}
                     <div className="lg:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
                         <h2 className="text-lg font-bold text-slate-900 mb-6 flex items-center gap-2">
                             <TrendingUp className="text-slate-400" size={20} />
                             Tren Pendapatan Harian
                         </h2>
-                        
+
                         <div className="h-64 flex items-end gap-2 sm:gap-4 justify-between mt-4">
                             {revenueTrend.map((item, index) => {
                                 const heightPercentage = (Number(item.revenue) / maxRevenue) * 100;
                                 return (
-                                    <div key={index} className="flex flex-col items-center flex-1 group relative">
+                                    <div key={index} className="flex flex-col items-center flex-1 group relative h-full">
                                         {/* Tooltip (CSS only) */}
                                         <div className="absolute -top-10 opacity-0 group-hover:opacity-100 transition-opacity bg-slate-800 text-white text-xs rounded py-1 px-2 pointer-events-none whitespace-nowrap z-10">
                                             {formatCurrency(item.revenue)}
                                         </div>
-                                        
+
                                         {/* Bar */}
-                                        <div className="w-full max-w-[40px] bg-slate-100 rounded-t-lg relative flex items-end justify-center group-hover:bg-slate-200 transition-colors h-full">
-                                            <div 
+                                        <div className="w-full max-w-[40px] bg-slate-100 rounded-t-lg relative flex items-end justify-center group-hover:bg-slate-200 transition-colors flex-1">
+                                            <div
                                                 className="w-full bg-[#FECE3C] rounded-t-lg transition-all duration-500 ease-out"
                                                 style={{ height: `${Math.max(heightPercentage, 2)}%` }}
                                             ></div>
                                         </div>
-                                        
+
                                         {/* Label */}
                                         <span className="text-xs font-medium text-slate-500 mt-3">{item.label}</span>
                                     </div>
@@ -150,7 +150,7 @@ export default function AnalyticsPage({ metrics = { grossRevenue: 0, totalOrders
 
                     {/* Right Column: Top Products & Low Stock */}
                     <div className="space-y-6">
-                        
+
                         {/* Top Products */}
                         <div className="bg-white rounded-2xl border border-slate-200 shadow-sm p-6">
                             <h2 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
@@ -197,7 +197,9 @@ export default function AnalyticsPage({ metrics = { grossRevenue: 0, totalOrders
                                                 <CreditCard size={14} className="text-slate-500" />
                                             </div>
                                             <div>
-                                                <span className="text-sm font-medium text-slate-800 block capitalize">{method.payment_type}</span>
+                                                <span className="text-sm font-medium text-slate-800 block capitalize">
+                                                    {method.payment_type === 'Cash' ? 'Tunai' : method.payment_type === 'Non Cash' ? 'Non Tunai' : method.payment_type}
+                                                </span>
                                                 <span className="text-xs text-slate-500">{method.count} transaksi</span>
                                             </div>
                                         </div>
@@ -244,7 +246,7 @@ export default function AnalyticsPage({ metrics = { grossRevenue: 0, totalOrders
                                         </td>
                                         <td className="px-6 py-4">
                                             <span className="px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-700 capitalize">
-                                                {tx.order_type.replace('_', ' ')}
+                                                {tx.order_type === 'Dine In' ? 'Makan di Tempat' : tx.order_type === 'Takeaway' ? 'Bawa Pulang' : tx.order_type.replace('_', ' ')}
                                             </span>
                                         </td>
                                         <td className="px-6 py-4 text-right font-bold text-slate-900">

@@ -749,7 +749,9 @@ export default function PaymentPage({ orders, products, currentDate }) {
             const h = now.getHours().toString().padStart(2, '0');
             const min = now.getMinutes().toString().padStart(2, '0');
             const s = now.getSeconds().toString().padStart(2, '0');
-            const dateStr = `${d}/${m}/${y} ${h}:${min}:${s}`;
+            const days = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+            const dayName = days[now.getDay()];
+            const dateStr = `${dayName}, ${d}/${m}/${y} ${h}:${min}:${s}`;
             const cashierName = auth?.user?.name || 'Kasir';
             receipt += `Tanggal : ${dateStr}${LF}`;
             receipt += `Kasir   : ${cashierName}${LF}`;

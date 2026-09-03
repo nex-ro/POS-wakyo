@@ -42,9 +42,12 @@ class AnalyticsController extends Controller
         // Trend Chart Data (Hourly for today/yesterday, Daily for week)
         $revenueTrend = [];
         if ($filter === 'week') {
-            $trendData = (clone $ordersInPeriod)
-                ->select(DB::raw('DATE(created_at) as date'), DB::raw('SUM(total_price) as revenue'))
-                ->groupBy('date')->get()->keyBy('date');
+            $trendData = (clone $ordersInPeriod)->get()
+                ->groupBy(function($order) {
+                    return Carbon::parse($order->created_at)->timezone('Asia/Jakarta')->format('Y-m-d');
+                })->map(function($items) {
+                    return (object) ['revenue' => $items->sum('total_price')];
+                });
             
             for ($i = 0; $i < 7; $i++) {
                 $date = Carbon::today()->subDays(6 - $i)->format('Y-m-d');
@@ -54,9 +57,12 @@ class AnalyticsController extends Controller
                 ];
             }
         } else {
-            $trendData = (clone $ordersInPeriod)
-                ->select(DB::raw('HOUR(created_at) as hour'), DB::raw('SUM(total_price) as revenue'))
-                ->groupBy('hour')->get()->keyBy('hour');
+            $trendData = (clone $ordersInPeriod)->get()
+                ->groupBy(function($order) {
+                    return Carbon::parse($order->created_at)->timezone('Asia/Jakarta')->hour;
+                })->map(function($items) {
+                    return (object) ['revenue' => $items->sum('total_price')];
+                });
             
             // From 8 AM to 10 PM
             for ($h = 8; $h <= 22; $h += 2) {
