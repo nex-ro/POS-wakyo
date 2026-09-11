@@ -28,7 +28,7 @@ class OrderController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'order_number' => 'required|string|unique:orders,order_number',
+            'order_number' => 'required|string',
             'table_number' => 'nullable|string',
             'order_type' => 'required|string|in:Dine In,Takeaway',
             'items' => 'required|array|min:1',
@@ -73,7 +73,7 @@ class OrderController extends Controller
     public function update(Request $request, Order $order)
     {
         $validated = $request->validate([
-            'order_number' => 'required|string|unique:orders,order_number,' . $order->id,
+            'order_number' => 'required|string',
             'table_number' => 'nullable|string',
             'order_type' => 'required|string|in:Dine In,Takeaway',
             'items' => 'required|array|min:1',
@@ -81,8 +81,6 @@ class OrderController extends Controller
             'items.*.quantity' => 'required|numeric|min:0.1',
             'items.*.price' => 'required|numeric',
             'items.*.isGram' => 'nullable|boolean',
-        ], [
-            'order_number.unique' => 'Nomor Pesanan ini sudah digunakan. Silakan gunakan nomor lain.'
         ]);
 
         $rawTotalPrice = collect($validated['items'])->sum(function ($item) {

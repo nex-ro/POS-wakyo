@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('orders', function (Blueprint $table) {
             $table->id();
-            $table->string('order_number')->unique();
+            $table->string('order_number');
             $table->string('table_number')->nullable();
             $table->string('order_type'); // 'Dine In', 'Takeaway'
             $table->string('status')->default('In Progress'); // 'Pending', 'In Progress', 'Ready', 'Completed', 'Cancelled'
