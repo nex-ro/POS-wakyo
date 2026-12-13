@@ -12,20 +12,32 @@ class StockOpnameController extends Controller
 {
     public function index(Request $request)
     {
-        $endDateString = $request->input('date', Carbon::today()->toDateString());
-        $endDate = Carbon::parse($endDateString);
-        $startDate = $endDate->copy()->subDays(6);
+        $filters = $request->validate([
+            'date' => ['sometimes', 'required', 'date_format:Y-m-d'],
+            'period' => ['sometimes', 'required', 'in:day,week,month'],
+        ]);
+        $timezone = 'Asia/Jakarta';
+        $today = Carbon::today($timezone)->toDateString();
+        $period = $filters['period'] ?? 'week';
+        $selectedDate = Carbon::parse($filters['date'] ?? $today, $timezone);
 
-        // Generate the 7 days array
+        [$startDate, $endDate, $previousDate, $nextDate] = match ($period) {
+            'day' => [$selectedDate, $selectedDate, $selectedDate->copy()->subDay(), $selectedDate->copy()->addDay()],
+            'week' => [$selectedDate->copy()->subDays(6), $selectedDate, $selectedDate->copy()->subWeek(), $selectedDate->copy()->addWeek()],
+            'month' => [$selectedDate->copy()->startOfMonth(), $selectedDate->copy()->endOfMonth(), $selectedDate->copy()->subMonthNoOverflow(), $selectedDate->copy()->addMonthNoOverflow()],
+        };
+
         $days = [];
-        for ($i = 0; $i <= 6; $i++) {
-            $days[] = $startDate->copy()->addDays($i)->toDateString();
+        for ($day = $startDate->copy(); $day->toDateString() <= $endDate->toDateString(); $day->addDay()) {
+            $days[] = $day->toDateString();
         }
 
-        // Fetch sales data within the 7-day range
+        $rangeStart = $startDate->copy()->startOfDay()->utc();
+        $rangeEnd = $endDate->copy()->addDay()->startOfDay()->utc();
         $salesData = OrderItem::with('order')
-            ->whereHas('order', function($q) use ($startDate, $endDate) {
-                $q->whereBetween('created_at', [$startDate->copy()->startOfDay(), $endDate->copy()->endOfDay()])
+            ->whereHas('order', function ($q) use ($rangeStart, $rangeEnd) {
+                $q->where('created_at', '>=', $rangeStart)
+                  ->where('created_at', '<', $rangeEnd)
                   ->where('status', 'Completed');
             })
             ->get();
@@ -33,7 +45,7 @@ class StockOpnameController extends Controller
         // Group in memory to avoid DB driver issues with DATE()
         $salesByProductAndDate = [];
         foreach ($salesData as $item) {
-            $date = Carbon::parse($item->order->created_at)->toDateString();
+            $date = $item->order->created_at->copy()->timezone($timezone)->toDateString();
             $pid = $item->product_id;
             
             if (!isset($salesByProductAndDate[$pid])) {
@@ -78,8 +90,12 @@ class StockOpnameController extends Controller
 
         return Inertia::render('StockOpnamePage', [
             'stockData' => $stockData,
-            'endDate' => $endDateString,
-            'days' => $days
+            'selectedDate' => $selectedDate->toDateString(),
+            'period' => $period,
+            'previousDate' => $previousDate->toDateString(),
+            'nextDate' => $nextDate->toDateString(),
+            'today' => $today,
+            'days' => $days,
         ]);
     }
 }

@@ -4,27 +4,30 @@ import MainDashboard from '@/Layouts/MainDashboard';
 import { Calendar, Package, TrendingUp, Search, ChevronLeft, ChevronRight, X, BarChart2 } from 'lucide-react';
 
 const CATEGORIES = ['Semua', 'Ayam', 'Ikan', 'Seafood', 'Sayur', 'Minuman', 'Lainnya'];
+const PERIODS = { day: 'Harian', week: 'Mingguan', month: 'Bulanan' };
+const reportDateFormat = new Intl.DateTimeFormat('id-ID', {
+    day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC',
+});
 
-export default function StockOpnamePage({ stockData, endDate, days }) {
-    const [selectedDate, setSelectedDate] = useState(endDate);
+export default function StockOpnamePage({ stockData, selectedDate, period, previousDate, nextDate, today, days }) {
     const [searchQuery, setSearchQuery] = useState('');
     const [activeCategory, setActiveCategory] = useState('Semua');
     const [selectedProduct, setSelectedProduct] = useState(null);
+    const isWeekly = period === 'week';
 
-    const handleDateChange = (newDate) => {
-        setSelectedDate(newDate);
-        setSelectedProduct(null); // Reset selection on date change
-        router.get(route('stock-opname.index'), { date: newDate }, {
+    const changePeriod = (date, nextPeriod = period) => {
+        if (!date) return;
+        setSelectedProduct(null);
+        router.get(route('stock-opname.index'), { date, period: nextPeriod }, {
             preserveState: true,
             preserveScroll: true,
         });
     };
 
-    const navigateWeek = (direction) => {
-        const dateObj = new Date(selectedDate);
-        dateObj.setDate(dateObj.getDate() + (direction === 'prev' ? -7 : 7));
-        handleDateChange(dateObj.toISOString().split('T')[0]);
-    };
+    const reportRange = [days[0], days[days.length - 1]]
+        .filter((date, index, dates) => index === 0 || date !== dates[0])
+        .map(date => reportDateFormat.format(new Date(date)))
+        .join(' – ');
 
     const filteredData = stockData?.filter(item => {
         const matchSearch = item.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
@@ -38,12 +41,7 @@ export default function StockOpnamePage({ stockData, endDate, days }) {
     // Format display for days, e.g. "Senin, 10 Jul"
     const formatDate = (dateString) => {
         const date = new Date(dateString);
-        return new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'short' }).format(date);
-    };
-
-    const isToday = (dateString) => {
-        const today = new Date().toISOString().split('T')[0];
-        return dateString === today;
+        return new Intl.DateTimeFormat('id-ID', { weekday: 'long', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(date);
     };
 
     const formatQuantity = (val, method) => {
@@ -76,7 +74,7 @@ export default function StockOpnamePage({ stockData, endDate, days }) {
                                     Laporan Penjualan
                                 </h1>
                                 <p className="mt-1 text-sm text-slate-500">
-                                    Pantau riwayat penjualan produk selama seminggu terakhir.
+                                    {isWeekly ? `Pantau riwayat penjualan produk pada ${reportRange}.` : reportRange}
                                 </p>
                             </div>
 
@@ -94,9 +92,9 @@ export default function StockOpnamePage({ stockData, endDate, days }) {
                                 
                                 <div className="flex items-center gap-2">
                                     <button
-                                        onClick={() => navigateWeek('prev')}
+                                        onClick={() => changePeriod(previousDate)}
                                         className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#FECE3C]"
-                                        aria-label="Minggu Lalu"
+                                        aria-label={isWeekly ? 'Minggu Lalu' : 'Periode sebelumnya'}
                                     >
                                         <ChevronLeft className="h-5 w-5" />
                                     </button>
@@ -106,20 +104,37 @@ export default function StockOpnamePage({ stockData, endDate, days }) {
                                         <input 
                                             type="date"
                                             value={selectedDate}
-                                            onChange={(e) => handleDateChange(e.target.value)}
+                                            onChange={(e) => changePeriod(e.target.value)}
+                                            aria-label="Tanggal laporan"
                                             className="h-10 w-full cursor-pointer rounded-xl border border-slate-200 bg-white pl-9 pr-4 text-sm font-medium text-slate-700 outline-none transition-all hover:bg-slate-50 focus:border-[#FECE3C] focus:ring-2 focus:ring-[#FECE3C]/20"
                                         />
                                     </div>
                                     
                                     <button
-                                        onClick={() => navigateWeek('next')}
+                                        onClick={() => changePeriod(nextDate)}
                                         className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#FECE3C]"
-                                        aria-label="Minggu Depan"
+                                        aria-label={isWeekly ? 'Minggu Depan' : 'Periode berikutnya'}
                                     >
                                         <ChevronRight className="h-5 w-5" />
                                     </button>
                                 </div>
                             </div>
+                        </div>
+
+                        <div className="mb-4 flex flex-wrap gap-2" role="group" aria-label="Periode laporan">
+                            {Object.entries(PERIODS).map(([value, label]) => (
+                                <button
+                                    key={value}
+                                    type="button"
+                                    aria-pressed={period === value}
+                                    onClick={() => changePeriod(selectedDate, value)}
+                                    className={`rounded-xl border px-4 py-2 text-sm font-semibold ${period === value
+                                        ? 'border-[#FECE3C] bg-[#FECE3C] text-slate-900'
+                                        : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}
+                                >
+                                    {label}
+                                </button>
+                            ))}
                         </div>
 
                         {/* Category Filter Tabs */}
@@ -215,7 +230,9 @@ export default function StockOpnamePage({ stockData, endDate, days }) {
                                 
                                 <div className="mt-6 flex items-center justify-between rounded-xl bg-slate-50 p-4 border border-slate-100">
                                     <div>
-                                        <p className="text-sm font-medium text-slate-500">Total Terjual (7 Hari)</p>
+                                        <p className="text-sm font-medium text-slate-500">
+                                            {isWeekly ? 'Total Terjual (7 Hari)' : 'Total Terjual'}
+                                        </p>
                                         <p className="text-3xl font-black text-slate-900 mt-1">{formatQuantity(activeProduct.total_sold, activeProduct.calculation_method)}</p>
                                     </div>
                                     <div className="flex h-12 w-12 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
@@ -234,7 +251,7 @@ export default function StockOpnamePage({ stockData, endDate, days }) {
                                     {/* Reverse the days to show newest first */}
                                     {[...days].reverse().map((day) => {
                                         const sold = activeProduct.daily_sales[day] || 0;
-                                        const todayFlag = isToday(day);
+                                        const todayFlag = day === today;
                                         const isMax = activeProduct.total_sold > 0 && sold === Math.max(...Object.values(activeProduct.daily_sales));
                                         
                                         return (
