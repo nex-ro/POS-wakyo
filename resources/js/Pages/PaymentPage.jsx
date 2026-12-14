@@ -360,6 +360,10 @@ function KasirView({ products, onClose, editingOrder = null }) {
                 </div>
 
                 <div className="p-6 md:pr-12 lg:pr-20 bg-white border-t border-slate-100 shrink-0 shadow-[0_-10px_30px_-15px_rgba(0,0,0,0.05)]">
+                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 mb-2 text-sm text-slate-600">
+                        <span className="font-semibold">Total Item</span>
+                        <span className="font-bold text-slate-800">{data.items.length}</span>
+                    </div>
                     <div className="flex items-center justify-between mb-4 bg-slate-50 p-4 rounded-xl">
                         <span className="text-slate-600 font-bold text-sm uppercase tracking-wider">Total Pembayaran</span>
                         <span className="text-2xl font-black text-[#18534F]">{formatRupiah(totalAmount)}</span>
@@ -385,6 +389,7 @@ function KasirView({ products, onClose, editingOrder = null }) {
 // ==========================================
 
 function PaymentModal({ isOpen, onClose, order, onPaymentSuccess }) {
+    const [shouldPrintReceipt, setShouldPrintReceipt] = useState(false);
     const { data, setData, post, processing, reset } = useForm({
         payment_type: 'Cash',
         amount_paid: order?.total_price || 0,
@@ -396,6 +401,7 @@ function PaymentModal({ isOpen, onClose, order, onPaymentSuccess }) {
         if (isOpen && order) {
             reset();
             setData('amount_paid', order.total_price);
+            setShouldPrintReceipt(false);
         }
     }, [isOpen, order]);
 
@@ -431,7 +437,7 @@ function PaymentModal({ isOpen, onClose, order, onPaymentSuccess }) {
         e.preventDefault();
         post(route('orders.pay', order.id), {
             onSuccess: () => {
-                if (onPaymentSuccess) {
+                if (shouldPrintReceipt) {
                     onPaymentSuccess(order, data);
                 }
                 onClose();
@@ -441,8 +447,8 @@ function PaymentModal({ isOpen, onClose, order, onPaymentSuccess }) {
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4 backdrop-blur-sm">
-            <div className="w-full max-w-md rounded-3xl bg-white shadow-2xl overflow-hidden flex flex-col">
-                <div className="flex items-center justify-between p-6 bg-slate-50 border-b border-slate-100">
+            <div className="max-h-full w-full max-w-md rounded-3xl bg-white shadow-2xl overflow-hidden flex flex-col">
+                <div className="flex shrink-0 items-center justify-between p-6 bg-slate-50 border-b border-slate-100">
                     <div>
                         <h2 className="text-xl font-extrabold text-slate-900">Pembayaran</h2>
                         <p className="text-sm font-medium text-slate-500 mt-1">{order.order_number}</p>
@@ -452,7 +458,7 @@ function PaymentModal({ isOpen, onClose, order, onPaymentSuccess }) {
                     </button>
                 </div>
 
-                <div className="p-6">
+                <div className="min-h-0 overflow-y-auto p-6">
                     <div className="bg-[#18534F] text-white rounded-2xl p-5 mb-6 shadow-lg relative overflow-hidden">
                         {discountAmount > 0 && (
                             <div className="absolute top-0 right-0 bg-red-500 text-white text-[10px] font-bold px-3 py-1 rounded-bl-xl">
@@ -556,6 +562,27 @@ function PaymentModal({ isOpen, onClose, order, onPaymentSuccess }) {
                                 )}
                             </div>
                         )}
+
+                        <fieldset>
+                            <legend className="mb-2 text-sm font-bold text-slate-700">Struk Pembayaran</legend>
+                            <div className="grid grid-cols-2 gap-3">
+                                {[false, true].map((print) => (
+                                    <button
+                                        key={String(print)}
+                                        type="button"
+                                        aria-pressed={shouldPrintReceipt === print}
+                                        disabled={processing}
+                                        onClick={() => setShouldPrintReceipt(print)}
+                                        className={`rounded-xl border-2 px-3 py-2 text-sm font-bold ${shouldPrintReceipt === print
+                                            ? 'border-slate-900 bg-slate-900 text-white'
+                                            : 'border-slate-100 bg-white text-slate-500 hover:border-slate-200'
+                                            }`}
+                                    >
+                                        {print ? 'Cetak Struk' : 'Jangan Cetak'}
+                                    </button>
+                                ))}
+                            </div>
+                        </fieldset>
 
                         <button
                             type="submit"
